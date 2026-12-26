@@ -1,0 +1,26 @@
+[Unit]
+Description=UFC Legends data sync
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=ufc-legends
+Group=ufc-legends
+Environment=UFC_DATA_DIR=/var/lib/ufc-legends-auth UFC_SITE_DIR=/var/www/html/ufc-legends UFC_SEED_DIR=/opt/ufc-legends/seed PYTHONUNBUFFERED=1
+ExecStart=/opt/ufc-legends/venv/bin/python /opt/ufc-legends/server/sync.py
+Restart=always
+RestartSec=15
+UMask=0022
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ufc-legends-auth /var/www/html/ufc-legends/data /var/www/html/ufc-legends/p
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=true
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

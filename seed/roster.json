@@ -1,0 +1,503 @@
+[
+ {
+  "id": 549,
+  "zh": "琼·琼斯",
+  "short": "琼斯",
+  "nick": "Bones",
+  "nickZh": "骨头",
+  "nat": "美国",
+  "team": "Jackson Wink MMA Academy（生涯主要）",
+  "honors": "UFC轻重量级冠军（两度）、UFC重量级冠军；最年轻UFC冠军；UFC名人堂比赛翼",
+  "style": "超长臂展、距离武器极多；摔跤与笼边控制顶级；临场调整能力突出",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 439,
+  "zh": "乔治·圣皮埃尔",
+  "short": "圣皮埃尔",
+  "nick": "Rush",
+  "nickZh": "冲锋",
+  "nat": "加拿大",
+  "team": "Tristar Gym",
+  "honors": "UFC次中量级冠军（两度）、UFC中量级冠军；UFC名人堂；次中量级连续9次卫冕",
+  "style": "全能型MMA模板；刺拳、时机摔与地面控制衔接严密；赛前策略执行力极强",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 235,
+  "zh": "安德森·席尔瓦",
+  "short": "席尔瓦",
+  "nick": "The Spider",
+  "nickZh": "蜘蛛",
+  "nat": "巴西",
+  "team": "Team Nogueira / Spider Kick（生涯主要）",
+  "honors": "UFC中量级冠军；10次成功卫冕；UFC 16连胜；UFC名人堂",
+  "style": "反击型站立大师；节奏诱导、闪躲与精准终结极具代表性；泰拳膝肘危险",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1495,
+  "zh": "德米特里厄斯·约翰逊",
+  "short": "鼠王约翰逊",
+  "nick": "Mighty Mouse",
+  "nickZh": "大力鼠",
+  "nat": "美国",
+  "team": "AMC Pankration / Evolve MMA",
+  "honors": "首任UFC蝇量级冠军；创纪录连续11次卫冕；ONE蝇量级世界冠军及大奖赛冠军",
+  "style": "速度、链式摔法与攻防转换近乎无缝；体能和技术完整度是小级别标杆",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1052,
+  "zh": "何塞·奥尔多",
+  "short": "奥尔多",
+  "nick": "",
+  "nickZh": "小何塞",
+  "nat": "巴西",
+  "team": "Nova União",
+  "honors": "末任WEC羽量级冠军、首任UFC羽量级冠军、两度UFC羽量级冠军；UFC名人堂",
+  "style": "低扫、身体拳和爆发突进出色；历史级防摔；短距离组合紧凑",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1919,
+  "zh": "哈比布·努尔马戈梅多夫",
+  "short": "哈比布",
+  "nick": "The Eagle",
+  "nickZh": "小鹰",
+  "nat": "俄罗斯",
+  "team": "American Kickboxing Academy / Eagles MMA",
+  "honors": "UFC轻量级冠军；3次成功卫冕；29胜0负退役；UFC名人堂",
+  "style": "笼边摔控与地面压制独树一帜；连锁抱摔、骑乘和地面砸击持续消耗对手",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2057,
+  "zh": "康纳·麦格雷戈",
+  "short": "麦格雷戈",
+  "nick": "The Notorious",
+  "nickZh": "嘴炮",
+  "nat": "爱尔兰",
+  "team": "SBG Ireland",
+  "honors": "UFC羽量级、轻量级冠军；首位同时持有两个UFC量级冠军的选手",
+  "style": "左架精准反击、距离感和心理战突出；早期羽量级时期爆发与终结力尤其强",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 3051,
+  "zh": "伊斯瑞尔·阿迪萨亚",
+  "short": "阿迪萨亚",
+  "nick": "The Last Stylebender",
+  "nickZh": "黑龙",
+  "nat": "新西兰 / 尼日利亚",
+  "team": "City Kickboxing",
+  "honors": "UFC中量级冠军（两度）、临时中量级冠军；首段冠军期5次成功卫冕",
+  "style": "高水平踢拳底子；控距、假动作和反击精细；擅长拆解前压型对手",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 3546,
+  "zh": "亚历克斯·佩雷拉",
+  "short": "佩雷拉",
+  "nick": "Poatan",
+  "nickZh": "波坦",
+  "nat": "巴西",
+  "team": "Teixeira MMA & Fitness",
+  "honors": "UFC中量级、轻重量级冠军；前GLORY中量级、轻重量级双级别冠军",
+  "style": "世界级踢拳与招牌左钩；小腿踢隐蔽凶狠；体格和压迫感在中大级别突出",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1936,
+  "zh": "马克斯·霍洛威",
+  "short": "霍洛威",
+  "nick": "Blessed",
+  "nickZh": "天佑",
+  "nat": "美国",
+  "team": "Gracie Technics / Hawaii Elite MMA",
+  "honors": "UFC羽量级冠军、临时羽量级冠军；3次成功卫冕；UFC BMF冠军",
+  "style": "历史级输出量和组合拳；节奏越打越快；拳击阅读与耐久度极强",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2824,
+  "zh": "亚历山大·沃尔卡诺夫斯基",
+  "short": "沃尔卡诺夫斯基",
+  "nick": "The Great",
+  "nickZh": "大帝",
+  "nat": "澳大利亚",
+  "team": "Freestyle Fighting Gym / City Kickboxing",
+  "honors": "UFC羽量级冠军（两度）；首段冠军期5次成功卫冕；两度挑战轻量级冠军",
+  "style": "步法、节奏变化和战术执行顶级；低扫与拳摔衔接好；体型劣势下仍能控距",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1531,
+  "zh": "查尔斯·奥利维拉",
+  "short": "奥利维拉",
+  "nick": "Do Bronxs",
+  "nickZh": "布朗克斯之子",
+  "nat": "巴西",
+  "team": "Chute Boxe Diego Lima",
+  "honors": "UFC轻量级冠军；UFC历史终结与降服纪录保持者之一",
+  "style": "主动型巴西柔术与泰拳压迫；前颈绞、裸绞和背后控制威胁极大；比赛波动但极具观赏性",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1595,
+  "zh": "达斯汀·普瓦里尔",
+  "short": "普瓦里尔",
+  "nick": "The Diamond",
+  "nickZh": "钻石",
+  "nat": "美国",
+  "team": "American Top Team",
+  "honors": "UFC临时轻量级冠军；三度挑战UFC正式轻量级冠军",
+  "style": "南站拳击组合和近身换拳强悍；韧性、临场反攻和五回合经验丰富",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2896,
+  "zh": "贾斯汀·盖奇",
+  "short": "盖奇",
+  "nick": "The Highlight",
+  "nickZh": "高光",
+  "nat": "美国",
+  "team": "ONX Sports",
+  "honors": "UFC临时轻量级冠军、UFC BMF冠军；前WSOF轻量级冠军",
+  "style": "低扫、重拳与大学摔跤底子结合；高风险对攻风格，经调整后反击纪律明显提升",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1815,
+  "zh": "托尼·弗格森",
+  "short": "弗格森",
+  "nick": "El Cucuy",
+  "nickZh": "夜魔",
+  "nat": "美国",
+  "team": "Snapdown City Academy（曾训练于10th Planet体系）",
+  "honors": "UFC临时轻量级冠军；TUF 13冠军；UFC轻量级12连胜",
+  "style": "非常规节奏、肘击和达斯绞；混乱中持续施压；巅峰期体能与恢复力惊人",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 538,
+  "zh": "内特·迪亚兹",
+  "short": "迪亚兹",
+  "nick": "",
+  "nickZh": "",
+  "nat": "美国",
+  "team": "Cesar Gracie Jiu-Jitsu",
+  "honors": "TUF 5冠军；曾降服康纳·麦格雷戈；多次获得UFC赛后花红",
+  "style": "高频直拳、三角绞和持久战能力；越挨打越进入节奏，心理韧性鲜明",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1409,
+  "zh": "丹尼尔·科米尔",
+  "short": "科米尔",
+  "nick": "DC",
+  "nickZh": "DC",
+  "nat": "美国",
+  "team": "American Kickboxing Academy",
+  "honors": "UFC轻重量级、重量级双冠王；Strikeforce重量级大奖赛冠军；UFC名人堂",
+  "style": "奥运级摔跤、脏拳与笼边压制；身材矮但重心、手速和团队战术出色",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1852,
+  "zh": "斯蒂佩·米欧奇",
+  "short": "米欧奇",
+  "nick": "",
+  "nickZh": "",
+  "nat": "美国",
+  "team": "Strong Style Fight Team",
+  "honors": "UFC重量级冠军（两度）；UFC重量级连续卫冕纪录（3次）",
+  "style": "扎实拳击、移动与防摔；能在重量级保持高节奏；系列战调整能力强",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2659,
+  "zh": "弗朗西斯·纳干诺",
+  "short": "纳干诺",
+  "nick": "The Predator",
+  "nickZh": "铁血",
+  "nat": "喀麦隆 / 法国",
+  "team": "Xtreme Couture（生涯后期）",
+  "honors": "UFC重量级冠军；PFL Super Fights重量级冠军",
+  "style": "史上最具威慑力的重拳之一；巅峰后期补强防摔、体能管理和主动摔控",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 1719,
+  "zh": "阿曼达·努涅斯",
+  "short": "努涅斯",
+  "nick": "The Lioness",
+  "nickZh": "母狮",
+  "nat": "巴西",
+  "team": "American Top Team（生涯主要）",
+  "honors": "UFC雏量级、女子羽量级双冠王；首位女子UFC双冠王；两度雏量级冠军",
+  "style": "重拳、腿法和强力缠斗全面；开局爆发强，后期冠军阶段比赛管理成熟",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2731,
+  "zh": "瓦伦蒂娜·舍甫琴科",
+  "short": "舍甫琴科",
+  "nick": "Bullet",
+  "nickZh": "子弹",
+  "nat": "吉尔吉斯斯坦 / 秘鲁",
+  "team": "Team Shevchenko / Tiger Muay Thai（长期训练地）",
+  "honors": "UFC女子蝇量级冠军（两度）；首段冠军期7次成功卫冕",
+  "style": "南站反击、转身技和抱摔兼备；技术纪律严密，对距离和回合管理精准",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2280,
+  "zh": "乔安娜·耶德尔泽西克",
+  "short": "乔安娜",
+  "nick": "",
+  "nickZh": "",
+  "nat": "波兰",
+  "team": "American Top Team",
+  "honors": "UFC女子草量级冠军；5次成功卫冕；UFC名人堂比赛翼（对张伟丽一番战）",
+  "style": "高产量泰拳与组合拳；防摔和距离控制优秀；冠军战耐力突出",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 3099,
+  "zh": "张伟丽",
+  "short": "张伟丽",
+  "nick": "Magnum",
+  "nickZh": "",
+  "nat": "中国",
+  "team": "Black Tiger Fight Club / UFC PI Shanghai（生涯主要）",
+  "honors": "UFC女子草量级冠军（两度）；首位来自中国的UFC冠军",
+  "style": "爆发力强、攻防全面；近身拳肘和摔控持续进化；高强度冠军战能力突出",
+  "tags": [
+   "传奇",
+   "中国"
+  ]
+ },
+ {
+  "id": 1828,
+  "zh": "隆达·罗西",
+  "short": "罗西",
+  "nick": "Rowdy",
+  "nickZh": "",
+  "nat": "美国",
+  "team": "Glendale Fighting Club / Hayastan MMA Academy",
+  "honors": "首任UFC女子雏量级冠军；6次成功卫冕；UFC名人堂；奥运柔道铜牌",
+  "style": "奥运级柔道进入与十字固；早期比赛压迫极强，推动女子MMA进入主流",
+  "tags": [
+   "传奇"
+  ]
+ },
+ {
+  "id": 2466,
+  "zh": "伊斯兰·马哈切夫",
+  "short": "马哈切夫",
+  "nick": "",
+  "nickZh": "",
+  "nat": "俄罗斯",
+  "team": "Eagles MMA / American Kickboxing Academy",
+  "honors": "UFC次中量级冠军、前UFC轻量级冠军；轻量级连续4次成功卫冕",
+  "style": "桑搏与链式摔控是核心；左架站立、笼边压迫和位置控制成熟，降服路径丰富",
+  "tags": []
+ },
+ {
+  "id": 3030,
+  "zh": "宋亚东",
+  "short": "宋亚东",
+  "nick": "Kung Fu Kid",
+  "nickZh": "功夫小子",
+  "nat": "中国",
+  "team": "Team Alpha Male / 恩波格斗（生涯主要）",
+  "honors": "UFC雏量级长期排名选手；多次担任UFC头条主赛",
+  "style": "拳击速度快、爆发力强；重拳和防摔是核心武器，近年降服威胁也在提升",
+  "tags": [
+   "中国"
+  ]
+ },
+ {
+  "id": 3010,
+  "zh": "闫晓楠",
+  "short": "闫晓楠",
+  "nick": "",
+  "nickZh": "",
+  "nat": "中国",
+  "team": "Team Alpha Male / UFC PI Shanghai（生涯主要）",
+  "honors": "UFC女子草量级冠军挑战者；首场中国选手之间的UFC冠军战参赛者",
+  "style": "快速进出、组合拳和移动见长；擅长以高频有效击打控制回合",
+  "tags": [
+   "中国"
+  ]
+ },
+ {
+  "id": 4177,
+  "zh": "王聪",
+  "short": "王聪",
+  "nick": "The Joker",
+  "nickZh": "小丑",
+  "nat": "中国",
+  "team": "UFC PI Shanghai（生涯主要）",
+  "honors": "前昆仑决女子蝇量级冠军；UFC女子蝇量级排名选手",
+  "style": "高水平散打与踢拳底子，左架直线打击和距离控制突出",
+  "tags": [
+   "中国"
+  ]
+ },
+ {
+  "id": 3605,
+  "zh": "伊利亚·托普里亚",
+  "short": "托普里亚",
+  "nick": "El Matador",
+  "nickZh": "斗牛士",
+  "nat": "西班牙 / 格鲁吉亚",
+  "team": "Climent Club / Team Topuria",
+  "honors": "前UFC轻量级冠军、前UFC羽量级冠军；曾成为UFC双级别冠军",
+  "style": "拳击基础扎实，前压与重拳反击结合；擅长笼边压迫、摔打和降服衔接",
+  "tags": []
+ },
+ {
+  "id": 3717,
+  "zh": "伊恩·马查多·加里",
+  "short": "加里",
+  "nick": "The Future",
+  "nickZh": "未来",
+  "nat": "爱尔兰",
+  "team": "Chute Boxe Dublin / Team KF",
+  "honors": "UFC次中量级排名选手；前Cage Warriors次中量级冠军",
+  "style": "长距离踢拳与反击型拳击；善用前手、腿法和移动控制节奏，兼具摔防与笼边压迫",
+  "tags": []
+ },
+ {
+  "id": 3449,
+  "zh": "乌马尔·努尔马戈梅多夫",
+  "short": "乌马尔",
+  "nick": "",
+  "nickZh": "",
+  "nat": "俄罗斯",
+  "team": "Eagles MMA / American Kickboxing Academy",
+  "honors": "UFC雏量级冠军挑战者；桑搏体系出身的长期排名选手",
+  "style": "踢击控距与链式摔跤衔接流畅；擅长背后控制、地面压制和回合管理",
+  "tags": []
+ },
+ {
+  "id": 2204,
+  "zh": "肖恩·斯特里克兰",
+  "short": "斯特里克兰",
+  "nick": "",
+  "nickZh": "吧主",
+  "nat": "美国",
+  "team": "Xtreme Couture",
+  "honors": "UFC中量级冠军（两度）；前King of the Cage中量级冠军",
+  "style": "持续前压、密集刺拳和肩部防守极有辨识度；靠高输出与距离压迫逼迫对手失误",
+  "tags": []
+ },
+ {
+  "id": 3599,
+  "zh": "德里克斯·杜·普莱西斯",
+  "short": "杜普莱西斯",
+  "nick": "Stillknocks",
+  "nickZh": "南非哥",
+  "nat": "南非",
+  "team": "CIT Performance Institute",
+  "honors": "前UFC中量级冠军；首位来自南非的UFC冠军；前KSW次中量级冠军",
+  "style": "非常规节奏下持续前压；重拳、抱摔和降服威胁兼备，乱战中的体能与韧性突出",
+  "tags": []
+ },
+ {
+  "id": 3643,
+  "zh": "茸主",
+  "short": "茸主",
+  "nick": "The Yama King",
+  "nickZh": "山王",
+  "nat": "中国",
+  "team": "恩波格斗俱乐部 / City Kickboxing",
+  "honors": "UFC轻量级选手；UFC精英之路签约选手",
+  "style": "散打与综合格斗结合；爆发力、重拳和主动压迫突出，近年持续补强摔柔与回合管理",
+  "tags": [
+   "中国"
+  ]
+ },
+ {
+  "id": 4270,
+  "zh": "朝仓海",
+  "short": "朝仓海",
+  "nick": "",
+  "nickZh": "",
+  "nat": "日本",
+  "team": "Japan Top Team / Tristar Gym（生涯主要）",
+  "honors": "前RIZIN雏量级冠军；UFC雏量级与蝇量级选手",
+  "style": "爆发型站立与快速终结；擅长重拳反击和抓住对手失误，UFC阶段面对顶级对手积累经验",
+  "tags": []
+ },
+ {
+  "id": 3989,
+  "zh": "约书亚·万",
+  "short": "约书亚·万",
+  "nick": "The Fearless",
+  "nickZh": "无畏",
+  "nat": "美国 / 缅甸",
+  "team": "Xtreme Couture",
+  "honors": "UFC蝇量级冠军；首位来自缅甸的UFC冠军（截至资料日期）",
+  "style": "高节奏拳击与持续前压；组合拳、身体攻击和体能是核心，年轻阶段仍在完善摔防",
+  "tags": []
+ },
+ {
+  "id": 3068,
+  "zh": "彼得·严",
+  "short": "彼得·严",
+  "nick": "No Mercy",
+  "nickZh": "无情",
+  "nat": "俄罗斯",
+  "team": "Tiger Muay Thai / Archangel Michael",
+  "honors": "前UFC雏量级冠军；UFC临时雏量级冠军；前ACB雏量级冠军",
+  "style": "技术型拳击与泰拳；擅长读秒调整、身体拳和后程提速，防守反击纪律鲜明",
+  "tags": []
+ }
+]
