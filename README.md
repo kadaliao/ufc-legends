@@ -27,6 +27,10 @@ https://www.liaoxingyi.com/ufc-legends/ ，记录看过哪些 UFC 经典比赛�
 - `scripts/font.py`：重新裁标题字体
 - `scripts/art.py`：从插画原图生成小尺寸版本
 
+## 字体
+
+标题用站酷庆科黄油体，英文和数字用 Archivo，都裁成了子集。两者按 SIL Open Font License 1.1 授权，许可证在 `licenses/`。选手照片来自 UFC 官网，不在仓库里。
+
 ## 发布
 
 ```sh
