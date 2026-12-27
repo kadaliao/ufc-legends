@@ -2,7 +2,8 @@ name: 更新网站
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    # GitHub 忙的时候会推迟或丢掉定时任务，所以每小时排四次，多出来的几次很快就跑完
+    - cron: "9,24,39,54 * * * *"
   push:
     branches: [master]
   workflow_dispatch:
