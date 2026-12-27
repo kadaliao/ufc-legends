@@ -87,12 +87,19 @@ def title_of(accolades):
 
 class Content:
     """seed/ 里的人工内容。overrides.json 用来调整自动结果：
-    shelf 按比赛编号上架（true）或下架（false）；roster 按选手编号加人（写中文名）或移出（false）。"""
+    shelf 按比赛编号上架（true）或下架（false）；roster 按英文名或选手编号加人（写中文名）或移出（false）。"""
 
     def __init__(self, seed_dir):
         seed = Path(seed_dir)
         self.roster = read(seed / "roster.json", [])
         self.names = {int(k): v for k, v in read(seed / "names.json", {}).items()}
+        self.full = {int(k): v for k, v in read(seed / "fullnames.json", {}).items()}
+        self.nicks, self.nicks_by_name = {}, {}
+        for key, nick in read(seed / "nicknames.json", {}).items():
+            if key.isdigit():
+                self.nicks[int(key)] = nick
+            else:
+                self.nicks_by_name[key] = nick
         self.hooks = {int(k): v for k, v in read(seed / "hooks.json", {}).items()}
         self.notes = {int(k): v for k, v in read(seed / "notes.json", {}).items()}
         self.labels = {int(k): v for k, v in read(seed / "labels.json", {}).items()}
@@ -101,14 +108,26 @@ class Content:
         for key, on in changes.get("shelf", {}).items():
             (self.shelf_on if on else self.shelf_off).add(int(key))
             (self.shelf_off if on else self.shelf_on).discard(int(key))
-        for key, name in changes.get("roster", {}).items():
-            self.roster = [f for f in self.roster if f["id"] != int(key)]
-            if name:
-                self.roster.append({"id": int(key), "zh": name, "tags": ["新增"]})
+        self.by_name = {}  # 写的是英文名的，等同步程序查到编号再处理
+        for key, zh in changes.get("roster", {}).items():
+            if key.isdigit():
+                self.change_roster(int(key), zh)
+            else:
+                self.by_name[key] = zh
         self.roster_ids = {f["id"] for f in self.roster}
         for fighter in self.roster:
             if fighter.get("short") or fighter.get("zh"):
-                self.names[fighter["id"]] = fighter.get("short") or fighter["zh"]
+                self.names[fighter["id"]] = fighter.get("short") or fighter["zh"].split("·")[-1]
+            if fighter.get("zh"):
+                self.full[fighter["id"]] = fighter["zh"]
+
+    def change_roster(self, fid, zh):
+        self.roster = [f for f in self.roster if f["id"] != fid]
+        self.roster_ids = {f["id"] for f in self.roster}
+        if zh:
+            self.roster.append({"id": fid, "zh": zh, "tags": ["新增"]})
+            self.roster_ids.add(fid)
+            self.names[fid], self.full[fid] = zh.split("·")[-1], zh
 
     def name(self, fid, english):
         return self.names.get(fid) or english
@@ -157,6 +176,11 @@ def person_record(content, person, images):
     zh = content.names.get(person["id"])
     if zh:
         out["zh"] = zh
+    full, nick = content.full.get(person["id"]), content.nicks.get(person["id"])
+    if full and full != zh:
+        out["full"] = full
+    if nick:
+        out["nk"] = nick
     if person["id"] in images:
         out["img"] = 1
     return out
@@ -220,7 +244,7 @@ def build_library(content, events, people, images, rankings):
         fighters.append({
             "id": entry["id"], "n": person["name"], "zh": entry.get("zh") or person["name"],
             "short": content.name(entry["id"], person["name"]), "nick": person.get("nick") or entry.get("nick") or "",
-            "nickZh": entry.get("nickZh", ""), "nat": entry.get("nat") or person.get("country") or "",
+            "nickZh": content.nicks.get(entry["id"], ""), "nat": entry.get("nat") or person.get("country") or "",
             "team": entry.get("team", ""), "honors": entry.get("honors", ""), "style": entry.get("style", ""),
             "tags": entry.get("tags", []), "order": order, "rec": person.get("record"), "dob": person.get("dob"),
             "ht": person.get("height"), "rc": person.get("reach"), "st": person.get("stance"),

@@ -15,7 +15,7 @@ export interface Fighter {
   tags: string[]; order: number; rec: number[] | null; dob: string | null; ht: number | null; rc: number | null; st: string | null
   v: Division; vs: Division[]; ranks: Rank[]; champ: Division | null; last: string | null; img: 0 | 1; title: [number, number]
 }
-export interface Person { n: string; zh?: string; img?: 1 }
+export interface Person { n: string; zh?: string; full?: string; nk?: string; img?: 1 }
 export interface EventInfo { n: string; l: string; s: string; c: string }
 export interface Library { fighters: Fighter[]; people: Record<string, Person>; events: Record<string, EventInfo>; bouts: Bout[]; rankDate: string | null }
 export interface CardBout extends Omit<Bout, 'e' | 'd'> { seg: string; st: string; mine?: 1 }
@@ -133,6 +133,9 @@ export function person(id: number): Person {
   return library.value?.people[id] ?? live.value?.people[id] ?? { n: '待定' }
 }
 export const nameOf = (id: number) => person(id).zh ?? person(id).n
+export const fullOf = (id: number) => person(id).full ?? nameOf(id)
+/** 全名加国内叫法，用在只能放纯文字的地方。 */
+export const calledOf = (id: number) => `${person(id).nk ? `“${person(id).nk}”` : ''}${fullOf(id)}`
 
 // ---- 防剧透 ----
 const readFlag = (key: string, fallback: boolean) => { try { return (localStorage.getItem(key) ?? (fallback ? '1' : '0')) === '1' } catch { return fallback } }

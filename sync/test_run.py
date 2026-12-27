@@ -160,6 +160,21 @@ class MatchDay(unittest.TestCase):
         self.assertIn(RIVAL, content.roster_ids)
         self.assertNotIn(SONG, content.roster_ids)
 
+    def test_add_fighter_by_name(self):
+        """提 PR 的人只写英文名：能对上的加进名单，对不上和重名的跳过，不影响别人。"""
+        self.card(stamp(72), "Upcoming")
+        self.go()
+        store, content = self.sync.store, self.sync.content
+        self.assertNotIn(RIVAL, content.roster_ids)
+        store.db.execute("UPDATE person SET name = 'Jiří Rival' WHERE id = ?", (RIVAL,))
+        store.db.executemany("INSERT INTO person VALUES (?, 'Same Name', '{}')", [(900011,), (900012,)])
+        before = len(content.roster)
+        content.by_name = {" jiri  RIVAL": "吉里·对手", "Same Name": "重名", "No Such Fighter": "没有"}
+        content.nicks_by_name = {"Jiri Rival": "老对手"}
+        self.sync.match_names()
+        self.assertEqual(len(content.roster), before + 1)
+        self.assertEqual((content.roster[-1]["id"], content.names[RIVAL], content.full[RIVAL], content.nicks[RIVAL]), (RIVAL, "对手", "吉里·对手", "老对手"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,10 @@
 import { computed, signal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 import type { Bout } from './data'
-import { fighterById, library, live, log, nameOf, person, tapes } from './data'
+import { calledOf, fullOf, library, live, log, nameOf, person, tapes } from './data'
 import { beijingTime, DIVISIONS, DIVISION_ORDER, daysUntil, dateZh, fold, titleLabel } from './format'
 import { uncovered } from './route'
-import { Face, Motif, Poster, Spine, tint, toggleWatched } from './parts'
+import { BigName, Face, Motif, Poster, Spine, tint, toggleWatched } from './parts'
 
 type Grouping = 'division' | 'fighter' | 'year'
 const grouping = signal<Grouping>('division')
@@ -13,7 +13,7 @@ const query = signal('')
 
 const searchText = computed(() => new Map(tapes.value.map((b) => {
   const e = library.value!.events[b.e]
-  return [b.id, fold([nameOf(b.a), nameOf(b.b), person(b.a).n, person(b.b).n, fighterById.value.get(b.a)?.zh ?? '', fighterById.value.get(b.b)?.zh ?? '', e.n, e.l, b.d.slice(0, 4), DIVISIONS[b.v].zh, titleLabel(b)].join(' '))]
+  return [b.id, fold([nameOf(b.a), nameOf(b.b), person(b.a).n, person(b.b).n, calledOf(b.a), calledOf(b.b), e.n, e.l, b.d.slice(0, 4), DIVISIONS[b.v].zh, titleLabel(b)].join(' '))]
 })))
 
 interface Group { key: string; head: preact.JSX.Element; bouts: Bout[]; all: Bout[]; first?: number }
@@ -32,7 +32,7 @@ const groups = computed<Group[]>(() => {
     out = library.value!.fighters.map((f) => {
       const mine = list.filter((b) => b.a === f.id || b.b === f.id)
       return make(String(f.id), mine, (done) => (
-        <a class="divider divider-face" style={tint(f.v)} href={`#/f/${f.id}`}><strong class={f.short.length > 4 ? 'long' : ''}>{f.short}</strong><Count done={done} total={mine.length} />{f.img ? <img src={`./p/${f.id}.webp`} alt="" loading="lazy" /> : null}</a>
+        <a class="divider divider-face" style={tint(f.v)} href={`#/f/${f.id}`}><strong class={f.short.length > 4 ? 'long' : ''}><BigName id={f.id} /></strong><Count done={done} total={mine.length} />{f.img ? <img src={`./p/${f.id}.webp`} alt="" loading="lazy" /> : null}</a>
       ), f.id)
     })
   } else {
@@ -84,7 +84,7 @@ function Tonight() {
       {uncovered.value && <Poster key={b.id} b={b} />}
       <div class="tonight-copy">
         <p class="tonight-lead">今晚看这盘</p>
-        <h1><a href={`#/t/${b.id}`}><span>{nameOf(b.a)}</span> <span>{nameOf(b.b)}</span></a></h1>
+        <h1><a href={`#/t/${b.id}`}><BigName id={b.a} /> <BigName id={b.b} /></a></h1>
         <p class="tonight-hook">{b.hook ?? autoHook(b)}</p>
         <p class="tonight-meta">{event.l}，{dateZh(b.d)}{event.c && `，${event.c}`}。{DIVISIONS[b.v].zh}{label && label}，{b.n} 个回合。</p>
         <div class="row">
@@ -110,7 +110,7 @@ function NextUp() {
           return (
             <li key={x.id}><a href={`#/schedule/${e.id}`} style={tint(x.v)}>
               <span class="pair"><Face id={x.a} /><Face id={x.b} /></span>
-              <span><strong>{nameOf(x.a)} 对 {nameOf(x.b)}</strong><span>{when.day} {when.week}，{left <= 0 ? '就是今天' : `还有 ${left} 天`}</span></span>
+              <span><strong>{fullOf(x.a)} 对 {fullOf(x.b)}</strong><span>{when.day} {when.week}，{left <= 0 ? '就是今天' : `还有 ${left} 天`}</span></span>
             </a></li>
           )
         }))}

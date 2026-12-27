@@ -4,7 +4,7 @@ import json, re, subprocess, tempfile, urllib.request
 from pathlib import Path
 root = Path(__file__).parent.parent
 chars = set("·")
-for name in ("names.json", "roster.json"):
+for name in ("names.json", "fullnames.json", "roster.json"):
     chars |= set((root / "seed" / name).read_text("utf-8"))
 for file in (root / "web/src").glob("*.ts*"):
     chars |= set(file.read_text("utf-8"))

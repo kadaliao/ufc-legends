@@ -2,9 +2,9 @@ import { signal } from '@preact/signals'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import type { Bout, CardBout, CardEvent, Fighter } from './data'
 import { Backup, ImportButton } from './backup'
-import { airState, boutById, fighterById, library, live, log, nameOf, peek, revealed, status, tapes } from './data'
+import { airState, boutById, fighterById, fullOf, library, live, log, peek, revealed, status, tapes } from './data'
 import { age, ago, beijingTime, cm, daysUntil, DIVISIONS, DIVISION_ORDER, duration, isDecision, methodLabel, RATINGS, recordText, resultLine, roundName, seconds, stampDate, titleLabel } from './format'
-import { Face, Motif, Sealed, tint, WatchButton } from './parts'
+import { BigName, Face, Motif, Name, Sealed, tint, WatchButton } from './parts'
 
 // ---- 选手 ----
 const crowd = signal<'all' | 'active' | 'cn' | 'legend'>('all')
@@ -36,7 +36,7 @@ export function FightersPage() {
               <Motif v={f.v} small />
               {f.img ? <img class="card-man" src={`./p/${f.id}.webp`} alt="" loading="lazy" /> : null}
               <span class="card-copy">
-                <strong>{f.short}</strong>
+                <strong><BigName id={f.id} /></strong>
                 <span>{f.champ && !spoiler(f) ? `${DIVISIONS[f.champ].zh}冠军` : DIVISIONS[f.v].zh}</span>
                 <span class="mini" aria-label={`经典看过 ${done} 场，共 ${mine.length} 场`}>{mine.map((b) => <i key={b.id} class={log.value.has(b.id) ? 'on' : ''} />)}</span>
               </span>
@@ -64,8 +64,8 @@ export function FighterPage({ id }: { id: number }) {
         <Motif v={f.v} />
         {f.img ? <img class="fighter-man" src={`./p/${f.id}.webp`} alt={f.zh} /> : null}
         <div class="fighter-copy">
-          <h1>{f.short}</h1>
-          <p class="fighter-en">{f.n}{f.zh !== f.short && f.zh !== f.n && `，${f.zh}`}{(f.nickZh || f.nick) && `，外号“${f.nickZh || f.nick}”`}</p>
+          <h1><BigName id={f.id} /></h1>
+          <p class="fighter-en">{f.n}{f.nick && ` “${f.nick}”`}</p>
           {hide ? (
             <p class="fighter-rec veiled">最近一场的结果你还没看，战绩和排名先藏着。<button class="link" type="button" onClick={() => peek([hide.id])}>直接显示</button></p>
           ) : (
@@ -80,7 +80,7 @@ export function FighterPage({ id }: { id: number }) {
       <section class="page fighter-body">
         <aside>
           {next.map((b) => { const e = library.value!.events[b.e], t = beijingTime(e.s); return (
-            <a class="next-fight" key={b.id} href={`#/schedule/${b.e}`} style={tint(b.v)}><Face id={b.a === id ? b.b : b.a} size={56} /><span><strong>下一场对 {nameOf(b.a === id ? b.b : b.a)}</strong><span>{e.l}，{t.day}，还有 {Math.max(0, daysUntil(e.s))} 天{titleLabel(b) && `，${titleLabel(b)}`}</span></span></a>
+            <a class="next-fight" key={b.id} href={`#/schedule/${b.e}`} style={tint(b.v)}><Face id={b.a === id ? b.b : b.a} size={56} /><span><strong>下一场对 <Name id={b.a === id ? b.b : b.a} /></strong><span>{e.l}，{t.day}，还有 {Math.max(0, daysUntil(e.s))} 天{titleLabel(b) && `，${titleLabel(b)}`}</span></span></a>
           ) })}
           <dl class="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{f.honors && <div><dt>荣誉</dt><dd>{f.honors}</dd></div>}</dl>
         </aside>
@@ -105,7 +105,7 @@ function CareerRow({ b, me }: { b: Bout; me: number }) {
   return (
     <li class={b.s ? 'on-shelf' : ''} style={tint(b.v)}>
       <WatchButton id={b.id} />
-      <a class="career-main" href={`#/t/${b.id}`}><Face id={other} size={40} /><span><strong>{nameOf(other)}</strong><span>{e.l}{titleLabel(b) && `，${titleLabel(b)}`}</span></span></a>
+      <a class="career-main" href={`#/t/${b.id}`}><Face id={other} size={40} /><span><strong><Name id={other} /></strong><span>{e.l}{titleLabel(b) && `，${titleLabel(b)}`}</span></span></a>
       <span class="career-result"><Sealed b={b} small><span class={`chip ${b.w === me ? 'win' : ''}`}>{outcome}</span><span>{methodLabel(b)}{b.r ? `，${isDecision(b) ? `${b.r} 回合` : `${roundName(b.r)} ${b.t}`}` : ''}</span></Sealed></span>
     </li>
   )
@@ -138,7 +138,7 @@ function EventCard({ e, open, onToggle }: { e: CardEvent; open: boolean; onToggl
     <article class="event" id={`event-${e.id}`} style={top ? tint(top.v) : undefined}>
       <button class="event-head" type="button" aria-expanded={open} onClick={onToggle}>
         <span class="event-date"><strong>{start.day}</strong><span>{start.week}</span></span>
-        <span class="event-name"><strong>{top ? `${nameOf(top.a)} 对 ${nameOf(top.b)}` : e.n}</strong><span>{e.l}{e.c && `，${e.c}`}{!over && main && `，主赛 ${main.day !== start.day ? main.day + ' ' : ''}${main.time} 开始`}</span></span>
+        <span class="event-name"><strong>{top ? `${fullOf(top.a)} 对 ${fullOf(top.b)}` : e.n}</strong><span>{e.l}{e.c && `，${e.c}`}{!over && main && `，主赛 ${main.day !== start.day ? main.day + ' ' : ''}${main.time} 开始`}</span></span>
         <span class="event-left">{running ? <b class="on-air">{running}</b> : over ? '已结束' : left <= 0 ? '今天' : `还有 ${left} 天`}</span>
       </button>
       {open && (
@@ -158,7 +158,7 @@ function CardRow({ x, e }: { x: CardBout; e: CardEvent }) {
   const now = e.live?.f === x.id, title = titleLabel(x)
   const row = (
     <>
-      <span class="vs"><Face id={x.a} size={36} /><strong>{nameOf(x.a)}</strong></span><span class="vs-mid">对</span><span class="vs"><strong>{nameOf(x.b)}</strong><Face id={x.b} size={36} /></span>
+      <span class="vs"><Face id={x.a} size={36} /><strong><Name id={x.a} /></strong></span><span class="vs-mid">对</span><span class="vs"><strong><Name id={x.b} /></strong><Face id={x.b} size={36} /></span>
       <span class="vs-what">{DIVISIONS[x.v].zh}{title && title !== '头条主赛' && `，${title}`}</span>
     </>
   )
@@ -199,7 +199,7 @@ export function LogPage() {
               const b = boutById.value.get(x.bout)!, e = library.value!.events[b.e]
               return (
                 <li key={x.bout} style={tint(b.v)}><a class="log-row" href={`#/t/${b.id}`}>
-                  <span class="log-day">{Number(stampDate(x.at).slice(8))}日</span><span class="log-chip" /><span class="log-main"><strong>{nameOf(b.a)} 对 {nameOf(b.b)}</strong><span>{e.l}，{b.d.slice(0, 4)}</span>{x.note && <q>{x.note}</q>}</span>
+                  <span class="log-day">{Number(stampDate(x.at).slice(8))}日</span><span class="log-chip" /><span class="log-main"><strong>{fullOf(b.a)} 对 {fullOf(b.b)}</strong><span>{e.l}，{b.d.slice(0, 4)}</span>{x.note && <q>{x.note}</q>}</span>
                   {x.rating && <span class="log-rate">{RATINGS[x.rating - 1]}</span>}
                 </a></li>
               )
@@ -210,7 +210,7 @@ export function LogPage() {
           <h2>片架进度</h2>
           <ul class="progress">{DIVISION_ORDER.map((v) => { const all = tapes.value.filter((b) => b.v === v), done = all.filter((b) => log.value.has(b.id)).length; return all.length ? <li key={v} style={tint(v)}><span>{DIVISIONS[v].zh}</span><span class="track"><i style={{ width: `${(done / all.length) * 100}%` }} /></span><span class="num">{done} / {all.length}</span></li> : null })}</ul>
           <h2>看得最多的人</h2>
-          <ul class="top-men">{top.map(([f, n]) => <li key={f}><a href={`#/f/${f}`}><Face id={f} /><strong>{nameOf(f)}</strong><span>{n} 场</span></a></li>)}</ul>
+          <ul class="top-men">{top.map(([f, n]) => <li key={f}><a href={`#/f/${f}`}><Face id={f} /><strong><Name id={f} /></strong><span>{n} 场</span></a></li>)}</ul>
         </aside>
       </div>
     </section>

@@ -15,6 +15,7 @@ import re
 import sqlite3
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -52,6 +53,11 @@ def fetch(url, timeout=25, agent=AGENT, tries=2):
 
 def utc(seconds):
     return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def plain(name):
+    """比对英文名用：不管大小写、重音符号和多余的空格。"""
+    return " ".join(unicodedata.normalize("NFKD", name or "").encode("ascii", "ignore").decode().lower().split())
 
 
 def slug_of(link):
@@ -315,10 +321,25 @@ class Sync:
             (SELECT eid FROM fighter_event WHERE fid IN ({roster})) ORDER BY fetched LIMIT ?""", (sweep,)) if r[0] not in due]
         self.parallel([(f"赛事 {eid}", self.get_event, eid, lambda detail, eid=eid: self.keep_event(eid, detail), None) for eid in due])
 
+    def match_names(self):
+        """seed/ 里按英文名写的选手，在比赛库里查到编号。查不到或有重名就跳过，并在 Actions 页提示。"""
+        ids = {}
+        for fid, name in self.store.db.execute("SELECT id, name FROM person"):
+            ids.setdefault(plain(name), []).append(fid)
+        for file, wanted, use in (("overrides", self.content.by_name, self.content.change_roster), ("nicknames", self.content.nicks_by_name, self.content.nicks.__setitem__)):
+            for name, value in wanted.items():
+                found = ids.get(plain(name), [])
+                if len(found) == 1:
+                    use(found[0], value)
+                else:
+                    why = f"有 {len(found)} 个同名的，请改写编号：{found}" if found else "没找到，请核对 UFC 官网上的英文名"
+                    print(f"::warning file=seed/{file}.json::选手 {name} {why}", flush=True)
+
     def run(self, limit=480, sweep=10):
         """跑一次完整同步。照片和技术统计很多时分批补，最多用 limit 秒，剩下的下次接着补。"""
         started = time.time()
         self.step("找新赛事", self.discover)
+        self.match_names()
         self.fetch_events(sweep)
         if self.due("rankings", 5.5 * HOUR):
             self.step("排名", self.pull_rankings)

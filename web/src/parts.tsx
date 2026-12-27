@@ -1,11 +1,25 @@
 import type { ComponentChildren, CSSProperties } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Bout, CardBout, Division } from './data'
-import { library, log, nameOf, peek, person, removeEntry, revealed, saveEntry } from './data'
+import { calledOf, fullOf, library, log, nameOf, peek, person, removeEntry, revealed, saveEntry } from './data'
 import { DIVISIONS, titleLabel } from './format'
 import { signal } from '@preact/signals'
 
 export const tint = (v: Division) => ({ '--c': DIVISIONS[v].color }) as CSSProperties
+
+/** 全名，后面跟国内叫法。 */
+export const Name = ({ id }: { id: number }) => <>{fullOf(id)}{person(id).nk && <i class="alias">{person(id).nk}</i>}</>
+
+/** 大标题里的名字：姓用大字，名和国内叫法放在上面的小字里。 */
+export function BigName({ id }: { id: number }) {
+  const full = fullOf(id), nick = person(id).nk, dot = full.lastIndexOf('·')
+  let short = nameOf(id), given = ''
+  if (short === full && dot > 0 && full.length - dot > 2) short = full.slice(dot + 1)  // “约书亚·万”这种单字的姓不拆
+  if (full.endsWith(`·${short}`)) given = full.slice(0, -short.length - 1)
+  else if (full !== short) given = full
+  const tag = nick && !short.includes(nick) && nick
+  return <span class="big-name">{(given || tag) && <small>{given && <span>{given}</span>}{tag && <i class="alias">{tag}</i>}</small>}{short}</span>
+}
 
 export function Face({ id, size = 44 }: { id: number; size?: number }) {
   const p = person(id)
@@ -42,7 +56,7 @@ export function Spine({ b, first, pulled }: { b: Bout; first?: number; pulled?: 
   const title = titleLabel(b)
   return (
     <a class={`spine${seen ? ' seen' : ''}${b.ti ? ' belt' : ''}${pulled ? ' pulled' : ''}`} href={`#/t/${b.id}`} data-spine={b.id} style={{ ...tint(b.v), fontSize: `${spineSize(b)}px` }}
-      aria-label={`${nameOf(a)}对${nameOf(c)}，${event.l}，${b.d.slice(0, 4)}年${title ? '，' + title : ''}，${seen ? '看过' : '没看过'}`} title={`${nameOf(a)} 对 ${nameOf(c)}　${event.l}　${b.d.slice(0, 4)}`}>
+      aria-label={`${calledOf(a)}对${calledOf(c)}，${event.l}，${b.d.slice(0, 4)}年${title ? '，' + title : ''}，${seen ? '看过' : '没看过'}`} title={`${calledOf(a)} 对 ${calledOf(c)}　${event.l}　${b.d.slice(0, 4)}`}>
       <span class="spine-names"><span>{nameOf(a)}</span><span>{nameOf(c)}</span></span>
       <span class="spine-no">{number ?? "'" + b.d.slice(2, 4)}</span>
     </a>

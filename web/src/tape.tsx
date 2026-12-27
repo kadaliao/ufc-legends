@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Bout, Entry, Stats, StatRow } from './data'
-import { boutById, boutStats, library, log, nameOf, person, saveEntry } from './data'
+import { boutById, boutStats, calledOf, library, log, nameOf, person, saveEntry } from './data'
 import { dateZh, DIVISIONS, isDecision, methodLabel, RATINGS, resultLine, ROUND, roundName, stampDate, titleLabel } from './format'
-import { attempt, Dialog, Poster, say, Sealed, tint, WatchButton } from './parts'
+import { attempt, BigName, Dialog, Name, Poster, say, Sealed, tint, WatchButton } from './parts'
 import { closeTape, tapeId } from './route'
 import { autoHook, findLinks } from './shelf'
 
 export function TapeDialog() {
   const b = boutById.value.get(tapeId.value)
   return (
-    <Dialog open={!!b} onClose={closeTape} label={b ? `${nameOf(b.a)}对${nameOf(b.b)}` : '带子'} class="tape-dialog">
+    <Dialog open={!!b} onClose={closeTape} label={b ? `${calledOf(b.a)}对${calledOf(b.b)}` : '带子'} class="tape-dialog">
       {b && <Tape key={b.id} b={b} />}
     </Dialog>
   )
@@ -26,7 +26,7 @@ function Tape({ b }: { b: Bout }) {
       <button class="close" type="button" onClick={closeTape} aria-label="放回架上"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" /></svg></button>
       <div class="cover">
         <Poster b={b} />
-        <h2><span>{nameOf(b.a)}</span><span>{nameOf(b.b)}</span></h2>
+        <h2><BigName id={b.a} /><BigName id={b.b} /></h2>
         <p class="cover-foot"><strong>{event.l}</strong><span>{b.d.slice(0, 4)}</span></p>
       </div>
       <div class="insert">
@@ -35,7 +35,7 @@ function Tape({ b }: { b: Bout }) {
           <div><dt>赛事</dt><dd>{event.n}</dd></div>
           <div><dt>日期</dt><dd>{dateZh(b.d)}{event.c && `，${event.c}`}</dd></div>
           <div><dt>级别</dt><dd>{DIVISIONS[b.v].zh}{label && `，${label}`}，{b.n} 个回合</dd></div>
-          <div><dt>选手</dt><dd><Who id={b.a} /> 和 <Who id={b.b} /></dd></div>
+          <div><dt>选手</dt><dd class="who"><Who id={b.a} /><Who id={b.b} /></dd></div>
         </dl>
         {b.sr && <Series b={b} />}
         {finished ? (
@@ -56,7 +56,8 @@ function Tape({ b }: { b: Bout }) {
 
 const Who = ({ id }: { id: number }) => {
   const known = library.value!.fighters.some((f) => f.id === id)
-  return known ? <a href={`#/f/${id}`}>{person(id).n}</a> : <>{person(id).n}</>
+  const name = <><Name id={id} />{person(id).zh && ' '}{person(id).zh && <span class="latin">{person(id).n}</span>}</>
+  return known ? <a href={`#/f/${id}`}>{name}</a> : <span>{name}</span>
 }
 
 function Series({ b }: { b: Bout }) {

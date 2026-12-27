@@ -22,24 +22,48 @@ GitHub Actions 定时跑 `.github/workflows/site.yml`：从 UFC 官方接口拿�
 
 新比赛打完自动上架的条件：名单选手参加，并且是冠军战、头条主赛、当晚最佳战斗，或两位名单选手互相交手。
 
+## 想加别的选手？提 PR
+
+在 `seed/overrides.json` 的 `roster` 里加一行，左边是 UFC 官网上的英文名，右边是中文全名：
+
+```json
+{
+  "shelf": {},
+  "roster": { "Tom Aspinall": "汤姆·阿斯皮纳尔" }
+}
+```
+
+有国内拳迷常用的叫法，就在 `seed/nicknames.json` 里也加一行，比如 `"Israel Adesanya": "黑龙"`。请写大家真的在用的叫法，不要自己直译英文绰号；带侮辱意思的不收。
+
+PR 合并以后就不用管了，机器人（GitHub Actions）会自动维护：
+
+- 补齐这位选手在 UFC 的全部比赛、战绩、排名、身体数据和照片
+- 以后有新比赛，赛程、赛果和战绩都会自动更新，符合条件的比赛自动上架
+
+以前的比赛不会自动上架。想让哪场上架，等选手出现在网站上以后，点开那场比赛，把网址里的编号写进 `shelf`，例如 `"8490": true`。
+
+英文名不分大小写，也不用管重音符号。查不到或者有重名的会被跳过，Actions 页会提示原因；重名的话，把英文名换成提示里的编号。
+
+想写得更细，可以在 `seed/roster.json` 里照着别的选手加一条，填上编号、国籍、团队、荣誉和打法。给比赛写看前介绍改 `seed/hooks.json`，不能透露胜负。
+
 ## 调整片架和选手名单
 
-改 `seed/overrides.json`，推送后自动更新。编号在网址里：比赛是 `#/t/编号`，选手是 `#/f/编号`。
+也是改 `seed/overrides.json`，推送后自动更新。编号在网址里：比赛是 `#/t/编号`，选手是 `#/f/编号`。
 
 ```json
 {
   "shelf": { "12774": false, "8490": true },
-  "roster": { "3433": "阿斯皮纳尔", "4270": false }
+  "roster": { "4270": false }
 }
 ```
 
-`shelf` 里 `true` 是上架，`false` 是下架；`roster` 里写中文名是加人，`false` 是移出。
+`shelf` 里 `true` 是上架，`false` 是下架；`roster` 里写 `false` 是把选手移出名单。
 
 ## 目录
 
 - `web/`：页面（Vite、Preact、TypeScript）
 - `sync/`：抓取和生成数据
-- `seed/`：人工内容。`hooks.json` 看前介绍（不剧透），`notes.json` 看后点评，`names.json` 中文名，`roster.json` 初始名单
+- `seed/`：人工内容。`hooks.json` 看前介绍（不剧透），`notes.json` 看后点评，`names.json` 带脊上用的短名，`fullnames.json` 中文全名，`nicknames.json` 国内叫法，`roster.json` 初始名单
 - `scripts/font.py`：重新裁标题字体
 - `scripts/art.py`：从插画原图生成小尺寸版本
 
