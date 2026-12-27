@@ -1,6 +1,8 @@
 """同步测试：用假的官方接口走完一个比赛日。python3 -m unittest sync/test_run.py"""
 
+import contextlib
 import datetime as dt
+import io
 import json
 import shutil
 import sys
@@ -171,7 +173,10 @@ class MatchDay(unittest.TestCase):
         before = len(content.roster)
         content.by_name = {" jiri  RIVAL": "吉里·对手", "Same Name": "重名", "No Such Fighter": "没有"}
         content.nicks_by_name = {"Jiri Rival": "老对手"}
-        self.sync.match_names()
+        with contextlib.redirect_stdout(io.StringIO()) as out:  # 别让假选手的提示出现在 Actions 页
+            self.sync.match_names()
+        self.assertIn("Same Name 有 2 个同名的", out.getvalue())
+        self.assertIn("No Such Fighter 没找到", out.getvalue())
         self.assertEqual(len(content.roster), before + 1)
         self.assertEqual((content.roster[-1]["id"], content.names[RIVAL], content.full[RIVAL], content.nicks[RIVAL]), (RIVAL, "对手", "吉里·对手", "老对手"))
 
