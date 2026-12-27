@@ -216,7 +216,7 @@ def build_library(content, events, people, images, rankings):
         mine = [b for b in bouts if entry["id"] in (b["a"], b["b"])]
         done = [b for b in mine if "w" in b]
         ranks, champion = rankings_for(rankings, person)
-        divisions = sorted({b["v"] for b in mine if b["v"] != "CW"}, key=lambda c: -sum(b["v"] == c for b in mine))
+        divisions = sorted({b["v"] for b in mine if b["v"] != "CW"}, key=lambda c: (sum(b["v"] == c for b in mine), max(b["d"] for b in mine if b["v"] == c)), reverse=True)
         fighters.append({
             "id": entry["id"], "n": person["name"], "zh": entry.get("zh") or person["name"],
             "short": content.name(entry["id"], person["name"]), "nick": person.get("nick") or entry.get("nick") or "",
