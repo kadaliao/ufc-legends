@@ -1,7 +1,7 @@
 import { computed, signal } from '@preact/signals'
 import { useEffect, useRef } from 'preact/hooks'
 import type { Bout } from './data'
-import { fighterById, library, live, log, nameOf, person, tapes, user } from './data'
+import { fighterById, library, live, log, nameOf, person, tapes } from './data'
 import { beijingTime, DIVISIONS, DIVISION_ORDER, daysUntil, dateZh, fold, titleLabel } from './format'
 import { uncovered } from './route'
 import { Face, Motif, Poster, Spine, tint, toggleWatched } from './parts'
@@ -45,7 +45,7 @@ const groups = computed<Group[]>(() => {
   return out.filter((g) => g.bouts.length)
 })
 
-const Count = ({ done, total }: { done: number; total: number }) => <span class="count">{user.value ? `看过 ${done} / ${total}` : `${total} 盘`}</span>
+const Count = ({ done, total }: { done: number; total: number }) => <span class="count">{`看过 ${done} / ${total}`}</span>
 
 // ---- 今晚看哪盘 ----
 const turn = signal(0)
@@ -74,7 +74,7 @@ export function findLinks(b: Bout) {
 function Tonight() {
   const list = picks.value
   if (!list.length) {
-    return <section class="tonight done"><h1>架上的带子都看完了</h1><p>新比赛打完会自动上架，也可以在选手页把任意一场放上来。</p></section>
+    return <section class="tonight done"><h1>架上的带子都看完了</h1><p>新比赛打完会自动上架。想接着看，可以去选手页翻别的比赛。</p></section>
   }
   const b = list[turn.value % list.length]
   const event = library.value!.events[b.e]
@@ -143,10 +143,10 @@ export function ShelfPage() {
       <section class="shelf-section" aria-label="片架">
         <div class="shelf-head">
           <h2>片架</h2>
-          <p>{user.value ? `${tapes.value.length} 盘经典，看过 ${done} 盘。看过的会亮起来。` : `${tapes.value.length} 盘经典比赛。登录后，看过的会亮起来。`}</p>
+          <p>{done ? `${tapes.value.length} 盘经典，看过 ${done} 盘。看过的会亮起来。` : `${tapes.value.length} 盘经典比赛。看完一盘点“看完了”，它就会亮起来。`}</p>
           <div class="shelf-tools">
             <Choice label="怎么排" value={grouping} options={[['division', '按量级'], ['fighter', '按选手'], ['year', '按年份']]} />
-            {user.value && <Choice label="看哪些" value={show} options={[['all', '全部'], ['todo', '没看过'], ['seen', '看过']]} />}
+            <Choice label="看哪些" value={show} options={[['all', '全部'], ['todo', '没看过'], ['seen', '看过']]} />
             <input ref={input} class="search" type="search" placeholder="搜选手、赛事、年份" aria-label="搜片架" value={query.value} onInput={(e) => { query.value = e.currentTarget.value }} />
           </div>
         </div>

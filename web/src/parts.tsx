@@ -1,7 +1,7 @@
-import type { ComponentChildren, CSSProperties, TargetedSubmitEvent } from 'preact'
+import type { ComponentChildren, CSSProperties } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Bout, CardBout, Division } from './data'
-import { ApiError, library, log, login, nameOf, peek, person, removeEntry, revealed, saveEntry, user } from './data'
+import { library, log, nameOf, peek, person, removeEntry, revealed, saveEntry } from './data'
 import { DIVISIONS, titleLabel } from './format'
 import { signal } from '@preact/signals'
 
@@ -95,35 +95,29 @@ export function Toast() {
 }
 
 // ---- 标记看过 ----
-export const loginOpen = signal(false)
-/** 没登录时点了“看完了”的那场，登录后直接记上。 */
-let waiting = 0
-const now = () => Math.floor(Date.now() / 1000)
-export const problem = (error: unknown) => {
-  if (error instanceof ApiError && error.status === 401) { loginOpen.value = true; return '登录过期了，重新登录后再试一次' }
-  return '没保存上，检查网络后再试一次'
+export const problem = () => '没存上：这个浏览器不让网页保存数据，可能开了无痕模式'
+/** 改动记录，存不进去时提示。 */
+export function attempt(work: () => void) {
+  try { work() } catch { say(problem()) }
 }
 
-export async function toggleWatched(id: number) {
-  if (!user.value) { waiting = id; loginOpen.value = true; return }
+export function toggleWatched(id: number) {
   const old = log.value.get(id)
-  try {
+  attempt(() => {
     if (old) {
-      await removeEntry(id)
-      say('已改回没看过', () => { saveEntry(old).catch((e) => say(problem(e))) })
+      removeEntry(id)
+      say('已改回没看过', () => attempt(() => saveEntry(old)))
     } else {
-      await saveEntry({ bout: id, at: now(), rating: null, note: '' })
-      say('记下了，这盘亮了', () => { removeEntry(id).catch((e) => say(problem(e))) })
+      saveEntry({ bout: id, at: Math.floor(Date.now() / 1000), rating: null, note: '' })
+      say('记下了，这盘亮了', () => attempt(() => removeEntry(id)))
     }
-  } catch (error) { say(problem(error)) }
+  })
 }
 
 export function WatchButton({ id, big }: { id: number; big?: boolean }) {
-  const [busy, setBusy] = useState(false)
   const seen = log.value.has(id)
-  const press = async () => { setBusy(true); await toggleWatched(id); setBusy(false) }
   return (
-    <button type="button" class={big ? `button ${seen ? 'quiet' : 'main'}` : `tick${seen ? ' on' : ''}`} aria-pressed={seen} disabled={busy} onClick={press}
+    <button type="button" class={big ? `button ${seen ? 'quiet' : 'main'}` : `tick${seen ? ' on' : ''}`} aria-pressed={seen} onClick={() => toggleWatched(id)}
       aria-label={big ? undefined : seen ? '看过，点一下改回没看' : '标记为看过'}>
       {big ? (seen ? '改回没看过' : '看完了') : <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg>}
     </button>
@@ -143,39 +137,5 @@ export function Dialog({ open, onClose, label, class: extra, children }: { open:
       onMouseDown={(e) => { if (e.target === ref.current) onClose() }}>
       {open && children}
     </dialog>
-  )
-}
-
-export function LoginDialog() {
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const close = () => { loginOpen.value = false; waiting = 0; setError('') }
-  const submit = async (event: TargetedSubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    setBusy(true); setError('')
-    try {
-      await login(String(form.get('username')), String(form.get('password')))
-      const id = waiting
-      close()
-      if (id && !log.value.has(id)) await toggleWatched(id)
-      else say('登录好了')
-    } catch (e) {
-      const code = e instanceof ApiError ? e.status : 0
-      setError(code === 429 ? '试错次数太多，15 分钟后再试' : code === 401 ? '用户名或密码不对' : '连不上服务器，稍后再试')
-    }
-    setBusy(false)
-  }
-  return (
-    <Dialog open={loginOpen.value} onClose={close} label="登录" class="small-dialog">
-      <form onSubmit={submit}>
-        <h2>登录后记录观看</h2>
-        <p>用户名和密码跟以前一样，登录一次能管半年。</p>
-        <label>用户名<input name="username" autocomplete="username" required autofocus /></label>
-        <label>密码<input name="password" type="password" autocomplete="current-password" required /></label>
-        <p class="form-error" role="alert">{error}</p>
-        <div class="row"><button class="button main" disabled={busy}>登录</button><button class="button quiet" type="button" onClick={close}>取消</button></div>
-      </form>
-    </Dialog>
   )
 }

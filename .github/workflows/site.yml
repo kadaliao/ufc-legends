@@ -1,0 +1,71 @@
+name: 更新网站
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: pip install -q "Pillow>=11"
+      - name: 测试
+        if: github.event_name != 'schedule'
+        run: python -m unittest sync/test_run.py
+
+      # 比赛库和照片不进仓库，靠缓存一轮轮传下去；缓存没了会从头重建，大约十分钟
+      - uses: actions/cache/restore@v6
+        with:
+          path: work
+          key: work-${{ github.run_id }}
+          restore-keys: work-
+      - name: 同步数据
+        run: python sync/run.py work/db work/site
+      - uses: actions/cache/save@v6
+        with:
+          path: work
+          key: work-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: 构建页面
+        working-directory: web
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: 合并数据
+        run: cp -R work/site/data work/site/p web/dist/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+      # 仓库 60 天没有动静，GitHub 会停掉定时任务；重新启用一次可以重新计时
+      - name: 保持定时任务启用
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"

@@ -1,9 +1,10 @@
 import { signal } from '@preact/signals'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import type { Bout, CardBout, CardEvent, Fighter } from './data'
-import { airState, api, boutById, fighterById, library, live, log, nameOf, peek, revealed, status, tapes, user } from './data'
+import { Backup, ImportButton } from './backup'
+import { airState, boutById, fighterById, library, live, log, nameOf, peek, revealed, status, tapes } from './data'
 import { age, ago, beijingTime, cm, daysUntil, DIVISIONS, DIVISION_ORDER, duration, isDecision, methodLabel, RATINGS, recordText, resultLine, roundName, seconds, stampDate, titleLabel } from './format'
-import { Dialog, Face, loginOpen, Motif, problem, say, Sealed, tint, WatchButton } from './parts'
+import { Face, Motif, Sealed, tint, WatchButton } from './parts'
 
 // ---- 选手 ----
 const crowd = signal<'all' | 'active' | 'cn' | 'legend'>('all')
@@ -17,7 +18,6 @@ const spoiler = (f: Fighter) => {
 const rankText = (f: Fighter) => f.ranks.filter((r) => (r.meta ?? 1) > 0 && (r.media ?? 1) > 0).map((r) => `${DIVISIONS[r.v].zh}${r.meta === r.media ? `第 ${r.meta}` : [r.meta && `算法榜第 ${r.meta}`, r.media && `媒体榜第 ${r.media}`].filter(Boolean).join('、')}`).join('；')
 
 export function FightersPage() {
-  const [adding, setAdding] = useState(false)
   const pass = { all: () => true, active: isActive, cn: (f: Fighter) => f.tags.includes('中国'), legend: (f: Fighter) => f.tags.includes('传奇') }[crowd.value]
   const list = library.value!.fighters.filter(pass)
   return (
@@ -27,7 +27,6 @@ export function FightersPage() {
         <div class="choice" role="group" aria-label="看哪些选手">
           {([['all', '全部'], ['active', '现役'], ['cn', '中国'], ['legend', '传奇']] as const).map(([k, t]) => <button key={k} type="button" aria-pressed={crowd.value === k} onClick={() => { crowd.value = k }}>{t}</button>)}
         </div>
-        {user.value && <button class="button" type="button" onClick={() => setAdding(true)}>添加选手</button>}
       </div>
       <div class="roster">
         {list.map((f) => {
@@ -39,67 +38,25 @@ export function FightersPage() {
               <span class="card-copy">
                 <strong>{f.short}</strong>
                 <span>{f.champ && !spoiler(f) ? `${DIVISIONS[f.champ].zh}冠军` : DIVISIONS[f.v].zh}</span>
-                <span class="mini" aria-label={user.value ? `经典看过 ${done} 场，共 ${mine.length} 场` : `${mine.length} 场经典`}>{mine.map((b) => <i key={b.id} class={log.value.has(b.id) ? 'on' : ''} />)}</span>
+                <span class="mini" aria-label={`经典看过 ${done} 场，共 ${mine.length} 场`}>{mine.map((b) => <i key={b.id} class={log.value.has(b.id) ? 'on' : ''} />)}</span>
               </span>
             </a>
           )
         })}
       </div>
-      <AddFighter open={adding} onClose={() => setAdding(false)} />
     </section>
-  )
-}
-
-interface Found { id: number; name: string; record: number[]; fights: number }
-function AddFighter({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [q, setQ] = useState(''), [found, setFound] = useState<Found[] | null>(null), [pick, setPick] = useState<Found | null>(null), [zh, setZh] = useState('')
-  useEffect(() => { if (!open) { setQ(''); setFound(null); setPick(null); setZh('') } }, [open])
-  useEffect(() => {
-    if (q.trim().length < 2) { setFound(null); return }
-    const timer = setTimeout(() => { api<{ people: Found[] }>(`/people?q=${encodeURIComponent(q)}`).then((x) => setFound(x.people)).catch((e) => say(problem(e))) }, 250)
-    return () => clearTimeout(timer)
-  }, [q])
-  const add = async () => {
-    try {
-      await api('/override', 'PUT', { kind: 'roster', key: pick!.id, value: zh.trim() || '1' })
-      onClose(); say(`${zh.trim() || pick!.name} 加进来了，一分钟内出现，照片稍后补上`)
-    } catch (e) { say(problem(e)) }
-  }
-  return (
-    <Dialog open={open} onClose={onClose} label="添加选手" class="small-dialog">
-      <h2>添加选手</h2>
-      {!pick ? (
-        <>
-          <label>英文名<input value={q} autofocus placeholder="例如 Aspinall" onInput={(e) => setQ(e.currentTarget.value)} /></label>
-          <ul class="found">
-            {found?.map((p) => { const have = fighterById.value.has(p.id); return <li key={p.id}><button type="button" disabled={have} onClick={() => setPick(p)}><strong>{p.name}</strong><span>{have ? '已经在名单里' : `${recordText(p.record)}，UFC 数据库里有 ${p.fights} 场`}</span></button></li> })}
-            {found?.length === 0 && <li>没找到，试试只输姓氏。</li>}
-          </ul>
-        </>
-      ) : (
-        <>
-          <p>{pick.name}，{recordText(pick.record)}</p>
-          <label>中文名（可以不填）<input value={zh} autofocus maxLength={20} onInput={(e) => setZh(e.currentTarget.value)} /></label>
-          <div class="row"><button class="button main" type="button" onClick={add}>添加</button><button class="button quiet" type="button" onClick={() => setPick(null)}>重新选</button></div>
-        </>
-      )}
-    </Dialog>
   )
 }
 
 export function FighterPage({ id }: { id: number }) {
   const f = fighterById.value.get(id)
   const [only, setOnly] = useState<'all' | 'tape'>('all')
-  const [removing, setRemoving] = useState(false)
   if (!f) return <section class="page"><h1>名单里没有这位选手</h1><p><a href="#/fighters">看全部选手</a></p></section>
   const mine = boutsOf(id), done = mine.filter((b) => b.w !== undefined), next = mine.filter((b) => b.w === undefined).reverse()
   const seen = done.filter((b) => log.value.has(b.id)).length, hide = spoiler(f)
   const facts: [string, string][] = [
     ['国籍', f.nat], ['年龄', age(f.dob)], ['身高', cm(f.ht)], ['臂展', cm(f.rc)], ['站架', { Orthodox: '右架（正架）', Southpaw: '左架（反架）', Switch: '左右切换' }[f.st ?? ''] ?? ''], ['团队', f.team],
   ]
-  const remove = async () => {
-    try { await api('/override', 'PUT', { kind: 'roster', key: f.id, value: '0' }); setRemoving(false); say('一分钟内会移出名单，观看记录还留着') } catch (e) { say(problem(e)) }
-  }
   const years = [...new Set(done.filter((b) => only === 'all' || b.s).map((b) => b.d.slice(0, 4)))]
   return (
     <>
@@ -126,23 +83,18 @@ export function FighterPage({ id }: { id: number }) {
             <a class="next-fight" key={b.id} href={`#/schedule/${b.e}`} style={tint(b.v)}><Face id={b.a === id ? b.b : b.a} size={56} /><span><strong>下一场对 {nameOf(b.a === id ? b.b : b.a)}</strong><span>{e.l}，{t.day}，还有 {Math.max(0, daysUntil(e.s))} 天{titleLabel(b) && `，${titleLabel(b)}`}</span></span></a>
           ) })}
           <dl class="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}{f.honors && <div><dt>荣誉</dt><dd>{f.honors}</dd></div>}</dl>
-          {user.value && <p class="manage"><button class="link" type="button" onClick={() => setRemoving(true)}>移出名单</button></p>}
         </aside>
         <div>
           <div class="page-head">
             <h2>生涯比赛</h2>
             <div class="choice" role="group" aria-label="看哪些比赛"><button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')}>全部 {done.length}</button><button type="button" aria-pressed={only === 'tape'} onClick={() => setOnly('tape')}>经典 {done.filter((b) => b.s).length}</button></div>
-            {user.value && <p class="muted">看过 {seen} 场</p>}
+            {seen > 0 && <p class="muted">看过 {seen} 场</p>}
           </div>
           {years.map((y) => (
             <div class="year" key={y}><h3>{y}</h3><ul>{done.filter((b) => b.d.startsWith(y) && (only === 'all' || b.s)).map((b) => <CareerRow key={b.id} b={b} me={id} />)}</ul></div>
           ))}
         </div>
       </section>
-      <Dialog open={removing} onClose={() => setRemoving(false)} label="移出名单" class="small-dialog">
-        <h2>把{f.short}移出名单？</h2><p>不再跟踪这位选手的新比赛，只属于这位选手的带子会从架上拿走。你的观看记录不会删，以后可以再加回来。</p>
-        <div class="row"><button class="button main" type="button" onClick={remove}>移出名单</button><button class="button quiet" type="button" onClick={() => setRemoving(false)}>留着</button></div>
-      </Dialog>
     </>
   )
 }
@@ -223,10 +175,14 @@ function CardRow({ x, e }: { x: CardBout; e: CardEvent }) {
 // ---- 记录 ----
 export function LogPage() {
   const entries = useMemo(() => [...log.value.values()].filter((x) => boutById.value.has(x.bout)).sort((a, b) => b.at - a.at), [log.value, library.value])
-  if (!user.value) {
-    return <section class="page"><h1>记录</h1><p>登录后，这里会按月份列出你看过的每一场、评价和感想。</p><button class="button main" type="button" onClick={() => { loginOpen.value = true }}>登录</button></section>
+  if (!entries.length) {
+    return (
+      <section class="page log-page">
+        <h1>记录</h1><p>还没有记录。去片架挑一盘，看完点“看完了”。在别的设备上记过的话，把那边导出的记录导进来。</p>
+        <div class="row"><a class="button main" href="#/">去片架</a><ImportButton /></div>
+      </section>
+    )
   }
-  if (!entries.length) return <section class="page"><h1>记录</h1><p>还没有记录。去片架挑一盘，看完点“看完了”。</p><a class="button main" href="#/">去片架</a></section>
   const total = entries.reduce((sum, x) => sum + seconds(boutById.value.get(x.bout)!), 0)
   const months = [...new Set(entries.map((x) => stampDate(x.at).slice(0, 7)))]
   const best = new Map<number, number>()
@@ -235,6 +191,7 @@ export function LogPage() {
   return (
     <section class="page log-page">
       <div class="page-head"><h1>看过 {entries.length} 场</h1><p class="muted">光是比赛时间就有 {duration(total)}。</p></div>
+      <Backup />
       <div class="log-body">
         <div>
           {months.map((m) => (

@@ -143,14 +143,12 @@ dialog { border: 0; padding: 0; color: inherit; background: var(--paper); max-wi
 dialog::backdrop { background: #14171ab8; }
 .small-dialog { width: min(440px, calc(100vw - 32px)); padding: 28px; border-radius: 6px; }
 .small-dialog h2 { margin-bottom: 10px; }
-.small-dialog label { display: grid; gap: 6px; margin-top: 16px; font-weight: 600; }
-.small-dialog input { min-height: 48px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 4px; background: #fff; font-weight: 400; }
+.small-dialog label { display: grid; gap: 6px; margin-top: 18px; font-weight: 600; }
+.small-dialog textarea { width: 100%; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 4px; background: #fff; font-weight: 400; font-size: 16px; resize: vertical; }
+.small-dialog input[type="file"] { font-weight: 400; }
+.small-dialog input[type="file"]::file-selector-button { font: inherit; font-weight: 600; min-height: 44px; margin-right: 12px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 4px; background: none; color: inherit; cursor: pointer; }
 .small-dialog .row { margin-top: 20px; }
 .form-error { min-height: 1.65em; margin-top: 10px; color: #b3151f; font-weight: 600; }
-.found { margin-top: 12px; display: grid; }
-.found button { display: grid; width: 100%; padding: 10px 0; text-align: left; border-top: 1px solid var(--line); }
-.found button span { color: var(--soft); font-size: 14px; }
-.found button:not(:disabled):hover strong { text-decoration: underline; }
 
 /* 抽出来的一盘带子 */
 .tape-dialog { width: min(1080px, calc(100vw - 48px)); height: min(760px, calc(100dvh - 48px)); border-radius: 6px; overflow: hidden; }
@@ -180,7 +178,6 @@ dialog::backdrop { background: #14171ab8; }
 .series-tape[aria-current] { outline: 2px solid var(--ink); outline-offset: 2px; }
 .actions { margin-top: 24px; }
 .upcoming { margin-top: 24px; font-weight: 600; }
-.manage { margin-top: 28px; font-size: 14px; color: var(--soft); }
 .review { margin-top: 20px; padding: 18px; background: var(--c); border-radius: 4px; display: grid; gap: 12px; }
 .rate { display: grid; grid-template-columns: repeat(5, 1fr); border: 2px solid var(--ink); border-radius: 4px; overflow: hidden; }
 .rate button { min-height: 44px; font-family: var(--display); font-size: 21px; }
@@ -320,6 +317,8 @@ dialog::backdrop { background: #14171ab8; }
 .unseal { padding-top: 4px; }
 
 /* 记录 */
+.backup { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: -8px 0 32px; padding: 16px 20px; background: var(--paper); border-radius: 4px; }
+.backup p { flex: 1 1 20em; }
 .log-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); gap: 40px clamp(32px, 6vw, 96px); align-items: start; }
 .log-page .year li { display: block; min-height: 0; }
 .log-row { display: grid; grid-template-columns: 3em 10px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; text-decoration: none; }

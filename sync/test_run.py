@@ -1,8 +1,8 @@
-"""同步测试：用假的官方接口走完一个比赛日。python3 -m unittest server/test_sync.py"""
+"""同步测试：用假的官方接口走完一个比赛日。python3 -m unittest sync/test_run.py"""
 
 import datetime as dt
 import json
-import sqlite3
+import shutil
 import sys
 import tempfile
 import unittest
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import build
-import sync
+import run as sync
 
 SEED = Path(__file__).parent.parent / "seed"
 ROSTER = [f["id"] for f in json.loads((SEED / "roster.json").read_text("utf-8"))]
@@ -67,63 +67,61 @@ class MatchDay(unittest.TestCase):
         event = {"EventId": 2, "Name": "UFC 999: Song vs Rival", "StartTime": start, "Status": status, "FightCard": [bout(99, SONG, RIVAL, 1, final, True, wins)]}
         self.feed[2] = {**event, **(live or {})}
 
-    def tick(self, stale=True):
-        if stale:  # 当作上次抓取是一天前
+    def go(self, stale=True):
+        if stale:  # 当作上次抓取是很久以前
             self.sync.store.db.execute("UPDATE event SET fetched = 0")
-        wait = self.sync.tick()
-        return wait, *(json.loads((self.data / f"{n}.json").read_text("utf-8")) for n in ("status", "library", "live"))
+        self.asked.clear()
+        self.sync.run()
+        return [json.loads((self.data / f"{n}.json").read_text("utf-8")) for n in ("status", "library", "live")]
 
     def test_match_day(self):
         self.card(stamp(72), "Upcoming")
-        _, status, library, live = self.tick()
-        self.assertFalse(status["on"])
+        before, library, live = self.go()
         self.assertEqual(live["events"][0]["f"][0]["mine"], 1)
         self.assertNotIn("w", next(b for b in library["bouts"] if b["id"] == 99))
 
-        self.card(stamp(-1), "Live", live={"LiveFightId": 99, "LiveRoundNumber": 2, "LiveRoundElapsedTime": "3:10"})
-        self.tick()
-        wait, status, _, live = self.tick()
-        self.assertTrue(status["on"])
-        self.assertLessEqual(wait, 15)
-        self.assertEqual(live["events"][0]["live"], {"f": 99, "r": 2, "t": "3:10"})
-
-        self.card(stamp(-1), "Final", final=True, wins=21)
-        self.tick()
-        _, status, library, live = self.tick()
-        self.assertFalse(status["on"])
+        self.card(stamp(-8), "Final", final=True, wins=21)
+        for fight in self.feed[1]["FightCard"]:  # 官方接口里，旧赛事中的战绩也是最新的
+            for x in fight["Fighters"]:
+                if x["FighterId"] == SONG:
+                    x["Record"]["Wins"] = 21
+        after, library, live = self.go()
         fight = next(b for b in library["bouts"] if b["id"] == 99)
         self.assertEqual((fight["w"], fight["r"], fight["t"], fight["s"], fight["auto"]), (SONG, 2, "1:23", 1, 1))
         self.assertEqual(next(f for f in library["fighters"] if f["id"] == SONG)["rec"][0], 21)
         self.assertEqual(live["events"][0]["st"], "Final")
+        self.assertNotEqual((before["library"], before["live"]), (after["library"], after["live"]))
 
-    def test_live_event_is_polled_every_15_seconds(self):
-        self.card(stamp(-1), "Live")
-        self.tick()
-        url = f"{sync.FEED}/event/live/2.json"
-        self.asked.clear()
-        self.tick(stale=False)
-        self.assertNotIn(url, self.asked)
-        self.sync.store.db.execute("UPDATE event SET fetched = fetched - 16")
-        self.tick(stale=False)
-        self.assertIn(url, self.asked)
-        self.assertFalse([u for u in self.asked if "/athlete/" in u])  # 直播时不去下载照片
+    def test_versions_stay_when_nothing_changed(self):
+        first, second = self.go()[0], self.go()[0]
+        self.assertEqual((first["library"], first["live"]), (second["library"], second["live"]))
 
     def test_outage_keeps_published_data(self):
         self.card(stamp(72), "Upcoming")
-        _, before, library, live = self.tick()
+        before, library, live = self.go()
         self.down = True
         self.sync.store.db.execute("DELETE FROM meta WHERE key LIKE 'due:%'")
-        _, after, library2, live2 = self.tick()
-        self.assertEqual((before, library, live), (after, library2, live2))
+        after, library2, live2 = self.go()
+        self.assertEqual((library, live), (library2, live2))
+        self.assertEqual(before["checked"], after["checked"])  # 没连上就不能说“刚刚更新”
+
+    def test_distant_event_is_not_fetched_every_time(self):
+        self.card(stamp(500), "Upcoming")
+        self.go()
+        url = f"{sync.FEED}/event/live/2.json"
+        self.go(stale=False)
+        self.assertNotIn(url, self.asked)
+        self.go()
+        self.assertIn(url, self.asked)
 
     def test_missing_photo_waits_but_outage_retries_soon(self):
-        self.tick()
+        self.go()
         tried = lambda: self.sync.store.db.execute("SELECT max(tried), count(*) FROM photo WHERE ok = 0").fetchone()
         now = dt.datetime.now().timestamp()
         self.assertGreater(tried()[0], now - 60)  # 官网 404：两周后再看
         self.sync.store.db.execute("DELETE FROM photo")
         self.down = True
-        self.tick()
+        self.go()
         newest, count = tried()
         self.assertGreater(count, 0)
         self.assertAlmostEqual(newest, now - 14 * 86400 + 3600, delta=60)  # 断网：一小时后重试
@@ -138,26 +136,29 @@ class MatchDay(unittest.TestCase):
             sync.cut_photo = cut
         self.assertEqual(self.asked[-1], f"{sync.UFC}/images/styles/athlete_bio_full_body/s3/A_L.png?itok=x&y=1")
 
-    def test_checked_time_survives_restart(self):
-        _, status, _, _ = self.tick()
-        self.assertEqual(sync.Sync(self.dir.name, Path(self.dir.name) / "site", SEED).reached[:16], status["checked"][:16])
-
-    def test_new_event_appears_and_override_applies(self):
-        self.tick()
+    def test_rebuild_from_nothing(self):
         self.card(stamp(500), "Upcoming")
-        self.sync.store.db.execute("DELETE FROM meta WHERE key = 'due:discover'")
-        db = sqlite3.connect(self.sync.state_db)
-        db.execute("CREATE TABLE override (kind TEXT, key INTEGER, value TEXT, updated_at INTEGER)")
-        db.execute("INSERT INTO override VALUES ('roster', ?, '对手', 1)", (RIVAL,))
-        db.execute("INSERT INTO override VALUES ('shelf', 10, '1', 1)")
-        db.commit()
-        db.close()
-        _, _, library, live = self.tick()
-        self.tick()
-        self.assertEqual([e["id"] for e in live["events"] if e["st"] != "Final"], [2])
-        library = json.loads((self.data / "library.json").read_text("utf-8"))
-        self.assertIn(RIVAL, [f["id"] for f in library["fighters"]])
-        self.assertEqual(next(b for b in library["bouts"] if b["id"] == 10).get("s"), 1)
+        sync.import_history(self.sync, last=1)
+        self.assertEqual([e["id"] for e in self.go()[2]["events"]], [2, 1])
+
+    def test_rebuild_refuses_gaps(self):
+        self.down = True
+        with self.assertRaises(RuntimeError):
+            sync.import_history(self.sync, last=3)
+        self.assertIsNone(self.sync.store.db.execute("SELECT 1 FROM event").fetchone())
+
+    def test_overrides(self):
+        """seed/overrides.json：把一场下架、一场上架，加一个人、移出一个人。"""
+        seed = Path(self.dir.name) / "seed"
+        shutil.copytree(SEED, seed)
+        hooked = next(iter(json.loads((SEED / "hooks.json").read_text("utf-8"))))
+        (seed / "overrides.json").write_text(json.dumps({"shelf": {"10": True, hooked: False}, "roster": {str(RIVAL): "对手", str(SONG): False}}), "utf-8")
+        content = build.Content(seed)
+        self.assertIn(10, content.shelf_on)
+        self.assertIn(int(hooked), content.shelf_off)
+        self.assertNotIn(int(hooked), content.shelf_on)
+        self.assertIn(RIVAL, content.roster_ids)
+        self.assertNotIn(SONG, content.roster_ids)
 
 
 if __name__ == "__main__":

@@ -2,9 +2,9 @@ import './font.css'
 import '@fontsource/zcool-qingke-huangyou/400.css'
 import './styles.css'
 import { render } from 'preact'
-import { airState, failed, guard, keepFresh, library, live, loadSession, logout, nameOf, status, user } from './data'
+import { airState, failed, guard, keepFresh, library, live, nameOf, status } from './data'
 import { ago, roundName } from './format'
-import { LoginDialog, loginOpen, say, Toast } from './parts'
+import { say, Toast } from './parts'
 import { FighterPage, FightersPage, LogPage, SchedulePage } from './pages'
 import { page } from './route'
 import { ShelfPage } from './shelf'
@@ -22,9 +22,6 @@ function Header() {
         <button class="guard" type="button" role="switch" aria-checked={guard.value} onClick={() => { guard.value = !guard.value; say(guard.value ? '没看过的比赛，结果都封起来了' : '所有结果都直接显示') }}>
           <span>防剧透</span><i />
         </button>
-        {user.value
-          ? <button class="link" type="button" onClick={() => logout().then(() => say('退出了')).catch(() => say('没退成，稍后再试'))}>退出</button>
-          : <button class="link" type="button" onClick={() => { loginOpen.value = true }}>登录</button>}
       </div>
     </header>
   )
@@ -51,7 +48,6 @@ function App() {
       </main>
       <footer class="foot"><p>赛程、赛果、排名和技术统计来自 UFC 官方数据，{ago(status.value?.checked ?? null)}。{failed.value && '刚才没连上，稍后会自动再试。'}</p></footer>
       <TapeDialog />
-      <LoginDialog />
       <Toast />
     </>
   )
@@ -59,4 +55,3 @@ function App() {
 
 render(<App />, document.getElementById('app')!)
 keepFresh()
-loadSession()

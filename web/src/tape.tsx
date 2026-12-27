@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Bout, Entry, Stats, StatRow } from './data'
-import { api, boutById, boutStats, library, log, nameOf, person, saveEntry, user } from './data'
+import { boutById, boutStats, library, log, nameOf, person, saveEntry } from './data'
 import { dateZh, DIVISIONS, isDecision, methodLabel, RATINGS, resultLine, ROUND, roundName, stampDate, titleLabel } from './format'
-import { Dialog, Poster, problem, say, Sealed, tint, WatchButton } from './parts'
+import { attempt, Dialog, Poster, say, Sealed, tint, WatchButton } from './parts'
 import { closeTape, tapeId } from './route'
 import { autoHook, findLinks } from './shelf'
 
@@ -49,7 +49,6 @@ function Tape({ b }: { b: Bout }) {
             <Sealed b={b}><Result b={b} /></Sealed>
           </>
         ) : <p class="upcoming">还没开打。打完以后结果会自动补上。</p>}
-        {user.value && finished && <ShelfSwitch b={b} />}
       </div>
     </div>
   )
@@ -64,7 +63,7 @@ function Series({ b }: { b: Bout }) {
   const [index, ids] = b.sr!
   return (
     <div class="series">
-      <p>两人交手过 {ids.length} 次，这是第 {index} 次。{index > 1 && ids.slice(0, index - 1).some((id) => !log.value.has(id)) && user.value ? '前面还有没看过的，建议按顺序看。' : ''}</p>
+      <p>两人交手过 {ids.length} 次，这是第 {index} 次。{index > 1 && ids.slice(0, index - 1).some((id) => !log.value.has(id)) ? '前面还有没看过的，建议按顺序看。' : ''}</p>
       <div class="row">{ids.map((id) => {
         const x = boutById.value.get(id)!
         return <a key={id} class={`series-tape${log.value.has(id) ? ' seen' : ''}`} href={`#/t/${id}`} aria-current={id === b.id ? 'true' : undefined}>{x.d.slice(0, 4)} {library.value!.events[x.e].l.replace('UFC 格斗之夜', '格斗之夜')}</a>
@@ -77,7 +76,7 @@ function Review({ entry }: { entry: Entry }) {
   const [note, setNote] = useState(entry.note)
   const [day, setDay] = useState(stampDate(entry.at))
   useEffect(() => { setNote(entry.note); setDay(stampDate(entry.at)) }, [entry])
-  const save = (change: Partial<Entry>) => saveEntry({ ...entry, ...change }).then(() => say('记下了')).catch((e) => say(problem(e)))
+  const save = (change: Partial<Entry>) => attempt(() => { saveEntry({ ...entry, ...change }); say('记下了') })
   return (
     <section class="review" aria-label="我的记录">
       <div class="rate" role="group" aria-label="评价">
@@ -158,16 +157,4 @@ function Compare({ b, stats }: { b: Bout; stats: Stats }) {
       )}
     </div>
   )
-}
-
-function ShelfSwitch({ b }: { b: Bout }) {
-  const [sent, setSent] = useState(false)
-  const flip = async () => {
-    try {
-      await api('/override', 'PUT', { kind: 'shelf', key: b.id, value: b.s ? '0' : '1' })
-      setSent(true)
-      say(b.s ? '一分钟内会从片架拿下' : '一分钟内会放上片架')
-    } catch (error) { say(problem(error)) }
-  }
-  return <p class="manage"><button class="link" type="button" disabled={sent} onClick={flip}>{b.s ? '从片架拿下这盘' : '把这场放上片架'}</button></p>
 }

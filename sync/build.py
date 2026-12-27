@@ -86,9 +86,10 @@ def title_of(accolades):
 
 
 class Content:
-    """seed/ 里的人工内容，加上网页上改过的部分。"""
+    """seed/ 里的人工内容。overrides.json 用来调整自动结果：
+    shelf 按比赛编号上架（true）或下架（false）；roster 按选手编号加人（写中文名）或移出（false）。"""
 
-    def __init__(self, seed_dir, overrides=()):
+    def __init__(self, seed_dir):
         seed = Path(seed_dir)
         self.roster = read(seed / "roster.json", [])
         self.names = {int(k): v for k, v in read(seed / "names.json", {}).items()}
@@ -96,15 +97,14 @@ class Content:
         self.notes = {int(k): v for k, v in read(seed / "notes.json", {}).items()}
         self.labels = {int(k): v for k, v in read(seed / "labels.json", {}).items()}
         self.shelf_on, self.shelf_off = set(self.hooks), set()
-        for kind, key, value in overrides:
-            key = int(key)
-            if kind == "shelf":
-                (self.shelf_on if value == "1" else self.shelf_off).add(key)
-                (self.shelf_off if value == "1" else self.shelf_on).discard(key)
-            elif kind == "roster":
-                self.roster = [f for f in self.roster if f["id"] != key]
-                if value != "0":
-                    self.roster.append({"id": key, "zh": value if value != "1" else "", "tags": ["新增"]})
+        changes = read(seed / "overrides.json", {})
+        for key, on in changes.get("shelf", {}).items():
+            (self.shelf_on if on else self.shelf_off).add(int(key))
+            (self.shelf_off if on else self.shelf_on).discard(int(key))
+        for key, name in changes.get("roster", {}).items():
+            self.roster = [f for f in self.roster if f["id"] != int(key)]
+            if name:
+                self.roster.append({"id": int(key), "zh": name, "tags": ["新增"]})
         self.roster_ids = {f["id"] for f in self.roster}
         for fighter in self.roster:
             if fighter.get("short") or fighter.get("zh"):

@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""常驻同步程序：从 UFC 官方接口拿赛程、赛果、排名和照片，生成网站用的静态数据。
+"""同步程序：从 UFC 官方接口拿赛程、赛果、排名和照片，生成网站用的静态数据。由 GitHub Actions 每小时跑一次。
 
-平时每小时找一次新赛事；比赛进行中每 15 秒刷新一次。抓取失败只记日志，线上继续用上一版数据。
+比赛库 feed.db 在两次运行之间靠缓存保留，丢了会自动从头重建。抓取失败只记日志，继续用上一版数据。
+比赛进行中的比分不靠这里，由页面直接读官方接口。
 """
 
 import concurrent.futures
-import contextlib
 import datetime as dt
+import hashlib
 import html
 import io
 import json
-import os
 import re
 import sqlite3
 import sys
 import time
-import traceback
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -23,8 +22,8 @@ from pathlib import Path
 import build
 
 FEED = "https://d29dxerjsp82wz.cloudfront.net/api/v3"
-UFC = "https://jp.ufc.com"  # 国内访问 ufc.com 会跳到没有排名页的 ufc.cn，日本站内容完整
-AGENT = "Mozilla/5.0 (compatible; ufc-legends-sync/2.0)"
+UFC = "https://jp.ufc.com"  # 有些地区访问 ufc.com 会跳到没有排名页的 ufc.cn，日本站内容完整
+AGENT = "Mozilla/5.0 (compatible; ufc-legends-sync/3.0)"
 BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 HOUR = 3600
 RANK_NAMES = {
@@ -211,9 +210,8 @@ def write_if_changed(path, value):
 class Sync:
     def __init__(self, data_dir, site_dir, seed_dir):
         self.store = Store(Path(data_dir) / "feed.db")
-        self.state_db = Path(data_dir) / "state.db"
-        self.site, self.seed = Path(site_dir), seed_dir
-        self.dirty, self.override_mark = True, None
+        self.site, self.content = Path(site_dir), build.Content(seed_dir)
+        self.dirty = True
         last = self.store.db.execute("SELECT max(fetched) FROM event").fetchone()[0]
         self.reached = utc(last) if last else None  # 页面上“几分钟前更新”用的时间，重启后接着算
 
@@ -258,7 +256,7 @@ class Sync:
         found = re.search(r'https://[^"\s]*athlete_bio_full_body/[^"\s]+', page)
         if not found or re.search(r"(?i)silhouette|shadow", found.group(0)):
             return False
-        # 图片地址写的是 ufc.com，国内服务器访问会被转到中国站并返回 404，所以换成日本站取同一张图
+        # 图片地址写的是 ufc.com，在国内访问会被转到中国站并返回 404，所以换成日本站取同一张图
         link = re.sub(r"^https://(www\.)?ufc\.com", UFC, html.unescape(found.group(0)))
         cut_photo(fetch(link, agent=BROWSER), self.site / "p", person["id"])
         return True
@@ -302,66 +300,43 @@ class Sync:
                     if failed:
                         failed(error)
 
-    def overrides(self):
-        if not self.state_db.exists():
-            return []
-        with contextlib.closing(sqlite3.connect(f"file:{self.state_db}?mode=ro", uri=True, timeout=5)) as db:
-            try:
-                return db.execute("SELECT kind, key, value FROM override ORDER BY updated_at, kind, key").fetchall()
-            except sqlite3.OperationalError:
-                return []
-
-    def tick(self):
-        """跑一轮，返回离下一轮的秒数。"""
+    def fetch_events(self, sweep):
+        """抓该更新的赛事：没打完的、刚打完十天内的，再轮流复查几场历史赛事（改判和战绩更正都能跟上）。"""
         now = time.time()
-        overrides = self.overrides()
-        if overrides != self.override_mark:
-            self.override_mark, self.dirty = overrides, True
-        content = build.Content(self.seed, overrides)
-
-        if self.due("discover", HOUR):
-            self.step("找新赛事", self.discover)
-        live, jobs = False, []
-        rows = self.store.db.execute("SELECT id, start, status, fetched FROM event WHERE status != 'Final' OR start > ?",
-                                     ((dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=10)).isoformat(),)).fetchall()
+        rows = self.store.db.execute("SELECT id, start, status, fetched FROM event WHERE status != 'Final' OR start > ?", (utc(now - 10 * 86400),)).fetchall()
+        due = []
         for eid, start, status, fetched in rows:
             until = dt.datetime.fromisoformat(start.replace("Z", "+00:00")).timestamp() - now if start else 9e9
-            if status == "Final":
-                gap = 6 * HOUR if until < -86400 else HOUR  # 奖金和改判会晚一点公布
-            elif -14 * HOUR < until < 900:
-                gap, live = 15, True
-            elif until < -36 * HOUR:
-                gap = 24 * HOUR
-            else:
-                gap = 600 if until < 6 * HOUR else HOUR if until < 48 * HOUR else 6 * HOUR
-            if now - fetched >= gap:
-                jobs.append((f"赛事 {eid}", self.get_event, eid, lambda detail, eid=eid: self.keep_event(eid, detail), None))
-        self.parallel(jobs)
-        if not live:
-            if self.due("rankings", 6 * HOUR):
-                self.step("排名", self.pull_rankings)
-            if self.due("sweep", 600):  # 历史赛事轮流复查，大约三天一遍，改判和战绩更正都能跟上
-                row = self.store.db.execute(f"""SELECT id FROM event WHERE status = 'Final' AND id IN
-                    (SELECT eid FROM fighter_event WHERE fid IN ({','.join(map(str, content.roster_ids)) or '0'})) ORDER BY fetched LIMIT 1""").fetchone()
-                if row:
-                    self.step(f"复查 {row[0]}", self.pull_event, row[0])
-        if self.dirty:
-            self.publish(content)
-        self.write_status(live)  # 先让页面看到新数据，照片可能要下载一阵
-        pending = self.backfill(live)
-        if self.dirty:
-            self.publish(content)
-        self.write_status(live)
-        return 5 if live or pending else 45
+            soon = -36 * HOUR < until < 48 * HOUR
+            if now - fetched >= (0.5 * HOUR if soon else 5.5 * HOUR):  # 比整数小时少一点，免得定时任务早到几分钟就漏掉一轮
+                due.append(eid)
+        roster = ",".join(map(str, self.content.roster_ids)) or "0"
+        due += [r[0] for r in self.store.db.execute(f"""SELECT id FROM event WHERE status = 'Final' AND id IN
+            (SELECT eid FROM fighter_event WHERE fid IN ({roster})) ORDER BY fetched LIMIT ?""", (sweep,)) if r[0] not in due]
+        self.parallel([(f"赛事 {eid}", self.get_event, eid, lambda detail, eid=eid: self.keep_event(eid, detail), None) for eid in due])
 
-    def backfill(self, live, limit=8):
-        """补照片和技术统计，每轮只做几个。比赛进行时不下载照片，免得拖慢比分。"""
+    def run(self, limit=480, sweep=10):
+        """跑一次完整同步。照片和技术统计很多时分批补，最多用 limit 秒，剩下的下次接着补。"""
+        started = time.time()
+        self.step("找新赛事", self.discover)
+        self.fetch_events(sweep)
+        if self.due("rankings", 5.5 * HOUR):
+            self.step("排名", self.pull_rankings)
+        self.publish()
+        while self.backfill() and time.time() - started < limit:
+            pass
+        if self.dirty:
+            self.publish()
+        self.write_status()
+
+    def backfill(self, limit=40):
+        """补一批照片和技术统计，返回还有没有剩下的。"""
         now, jobs = time.time(), []
         library = build.read(self.site / "data" / "library.json", {})
         cards = build.read(self.site / "data" / "live.json", {})
         wanted = [int(x) for x in {**library.get("people", {}), **cards.get("people", {})}]
         tried = dict(self.store.db.execute("SELECT fid, CASE ok WHEN 1 THEN 9e12 ELSE tried END FROM photo"))
-        missing = [] if live else [x for x in wanted if now - tried.get(x, 0) > 14 * 86400]
+        missing = [x for x in wanted if now - tried.get(x, 0) > 14 * 86400]
         for person in self.store.people(missing[:limit]).values():
             fid = person["id"]
             jobs.append((f"照片 {person['name']}", self.get_photo, person, lambda ok, fid=fid: self.keep_photo(fid, ok), lambda error, fid=fid: self.keep_photo(fid, False, getattr(error, "code", 500) >= 500)))
@@ -380,8 +355,8 @@ class Sync:
         return len(missing) > limit or len(stats) > limit
 
     # ---- 发布 ----
-    def publish(self, content):
-        now = utc(time.time())
+    def publish(self):
+        content, now = self.content, utc(time.time())
         events, cards = self.store.events_of(content.roster_ids), self.store.card_events()
         ids = {x["id"] for e in events + cards for f in e["fights"] for x in f["fighters"]} | content.roster_ids
         people, photos = self.store.people(ids), self.store.photos()
@@ -394,45 +369,43 @@ class Sync:
         if one or two:
             log("已发布", f"{len(library['fighters'])} 位选手 {len(library['bouts'])} 场比赛 {sum('s' in b for b in library['bouts'])} 盘带子")
 
-    def write_status(self, live):
+    def write_status(self):
+        """页面先读这个小文件，版本变了才重新下载数据。"""
         data = self.site / "data"
-        versions = {name: int((data / f"{name}.json").stat().st_mtime) for name in ("library", "live") if (data / f"{name}.json").exists()}
-        write_if_changed(data / "status.json", {"checked": self.reached, "on": live, **versions})
+        versions = {name: hashlib.sha1((data / f"{name}.json").read_bytes()).hexdigest()[:12] for name in ("library", "live")}
+        write_if_changed(data / "status.json", {"checked": self.reached, **versions})
 
 
-def import_history(sync, last):
-    """第一次部署用：把全部历史赛事灌进库里。"""
-    def one(eid):
-        for _ in range(4):
-            try:
-                return json.loads(fetch(f"{FEED}/event/live/{eid}.json")).get("LiveEventDetail") or {}
-            except OSError:
-                time.sleep(1)
-        log("没拿到", eid)
-        return {}
-
-    with concurrent.futures.ThreadPoolExecutor(32) as pool:
-        for detail in pool.map(one, range(1, last + 1)):
-            if detail.get("EventId"):
-                sync.store.save_event(detail)
+def import_history(sync, last=1340):
+    """比赛库是空的时候，先把历史赛事全部灌进去。之后的由 discover 接着找。"""
+    log("比赛库是空的，从头重建")
+    todo = range(1, last + 1)
+    for _ in range(3):
+        failed = []
+        with concurrent.futures.ThreadPoolExecutor(16) as pool:
+            for eid, job in [(eid, pool.submit(sync.get_event, eid)) for eid in todo]:
+                try:
+                    detail = job.result()
+                except (OSError, ValueError):
+                    failed.append(eid)
+                    continue
+                if detail.get("EventId"):
+                    sync.store.save_event(detail)
+        todo = failed
+        if not todo:
+            return
+    sync.store.db.execute("DELETE FROM event")  # 缺了几场的库不能留，下次重新来过
+    raise RuntimeError(f"有 {len(todo)} 场历史赛事没拿到：{todo[:20]}")
 
 
 def main():
-    sync = Sync(os.environ["UFC_DATA_DIR"], os.environ["UFC_SITE_DIR"], os.environ.get("UFC_SEED_DIR", Path(__file__).parent / "seed"))
-    if len(sys.argv) > 2 and sys.argv[1] == "import":
-        import_history(sync, int(sys.argv[2]))
-        return
-    if len(sys.argv) > 1 and sys.argv[1] == "once":
-        sync.tick()
-        return
-    log("同步程序启动")
-    while True:
-        try:
-            wait = sync.tick()
-        except Exception:
-            traceback.print_exc()
-            wait = 60
-        time.sleep(wait)
+    """用法：python sync/run.py 比赛库目录 网站目录"""
+    data, site = Path(sys.argv[1]), Path(sys.argv[2])
+    data.mkdir(parents=True, exist_ok=True)
+    sync = Sync(data, site, Path(__file__).parent.parent / "seed")
+    if not sync.store.db.execute("SELECT 1 FROM event LIMIT 1").fetchone():
+        import_history(sync)
+    sync.run()
 
 
 if __name__ == "__main__":
