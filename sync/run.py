@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""同步程序：从 UFC 官方接口拿赛程、赛果、排名和照片，生成网站用的静态数据。由 GitHub Actions 定时跑。
+"""同步程序：从 UFC 官方接口拿赛程、赛果、排名和照片，生成网站用的静态数据。由 GitHub Actions 每天跑一次。
 
 比赛库 feed.db 在两次运行之间靠缓存保留，丢了会自动从头重建。抓取失败只记日志，继续用上一版数据。
 比赛进行中的比分不靠这里，由页面直接读官方接口。
@@ -335,7 +335,7 @@ class Sync:
                     why = f"有 {len(found)} 个同名的，请改写编号：{found}" if found else "没找到，请核对 UFC 官网上的英文名"
                     print(f"::warning file=seed/{file}.json::选手 {name} {why}", flush=True)
 
-    def run(self, limit=480, sweep=10):
+    def run(self, limit=480, sweep=40):
         """跑一次完整同步。照片和技术统计很多时分批补，最多用 limit 秒，剩下的下次接着补。"""
         started = time.time()
         self.step("找新赛事", self.discover)

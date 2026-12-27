@@ -14,9 +14,9 @@ https://kadaliao.github.io/ufc-legends/
 
 ## 数据怎么来
 
-GitHub Actions 定时跑 `.github/workflows/site.yml`：从 UFC 官方接口拿赛程、赛果、战绩和技术统计，从 jp.ufc.com 拿排名和照片，生成静态文件，发布到 GitHub Pages。比赛进行时，页面每 15 秒直接读一次官方接口，不用等定时任务。
+每天下午四点多（北京时间），GitHub Actions 跑一次 `.github/workflows/site.yml`：从 UFC 官方接口拿赛程、赛果、战绩和技术统计，从 jp.ufc.com 拿排名和照片，生成静态文件，发布到 GitHub Pages。比赛进行时，页面每 15 秒直接读一次官方接口，不用等定时任务。
 
-定时设的是每小时四次，但 GitHub 忙的时候会推迟或跳过，实际可能隔几个小时才更新一次。急着更新可以在 Actions 页手动运行。
+周日的比赛这时已经打完，当天就能看到新上架的带子。急着更新可以在 Actions 页手动运行。
 
 比赛库和照片不进仓库，靠 Actions 缓存保留，缓存没了会自动从头重建。某次更新失败时，网站保留上一版。
 

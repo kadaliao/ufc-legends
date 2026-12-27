@@ -1,18 +1,17 @@
 name: 更新网站
 
 on:
-  schedule:
-    # GitHub 忙的时候会推迟或丢掉定时任务，所以每小时排四次，多出来的几次很快就跑完
-    - cron: "9,24,39,54 * * * *"
+  # 每天由外部定时任务触发一次。不用 GitHub 自带的 schedule：它经常推迟甚至不跑
+  workflow_dispatch:
+  repository_dispatch:
+    types: [update]
   push:
     branches: [master]
-  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
-  actions: write
 
 concurrency:
   group: site
@@ -37,7 +36,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: pip install -q "Pillow>=11"
       - name: 测试
-        if: github.event_name != 'schedule'
+        if: github.event_name == 'push'
         run: python -m unittest sync/test_run.py
 
       # 比赛库和照片不进仓库，靠缓存一轮轮传下去；缓存没了会从头重建，大约十分钟
@@ -63,10 +62,3 @@ jobs:
           path: web/dist
       - id: deploy
         uses: actions/deploy-pages@v5
-
-      # 仓库 60 天没有动静，GitHub 会停掉定时任务；重新启用一次可以重新计时
-      - name: 保持定时任务启用
-        if: github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"
